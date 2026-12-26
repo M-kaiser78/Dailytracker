@@ -1,8 +1,6 @@
-import { useContext } from "react";
 import { View, type ViewProps } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
-import { GlassBackdropContext } from "@/components/ledger/glass";
 import { usePalette } from "@/lib/palette";
 import { cn } from "@/lib/utils";
 
@@ -50,12 +48,11 @@ export function ScreenContainer({
   style,
   ...props
 }: ScreenContainerProps) {
-  const backdrop = useContext(GlassBackdropContext);
   const p = usePalette();
   return (
     <View
       className={cn("flex-1", containerClassName)}
-      style={{ backgroundColor: backdrop ? "transparent" : p.background }}
+      style={{ backgroundColor: p.background }}
       {...props}
     >
       <SafeAreaView

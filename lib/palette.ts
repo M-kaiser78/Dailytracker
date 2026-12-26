@@ -1,5 +1,6 @@
 import { Fonts } from "@/constants/theme";
 import { useColors } from "@/hooks/use-colors";
+import { useThemeContext } from "@/lib/theme-provider";
 
 const systemFont = Fonts.sans ?? "sans-serif";
 export const DISPLAY = {
@@ -12,8 +13,9 @@ export const DISPLAY = {
 export const FONT_FAMILY = { ...DISPLAY };
 
 export function usePalette() {
-  const colors = useColors();
-  const isDark = colors.background.toLowerCase() === "#101114";
+  const { colorScheme } = useThemeContext();
+  const colors = useColors(colorScheme);
+  const isDark = colorScheme === "dark";
   return {
     ...colors,
     fonts: Fonts,

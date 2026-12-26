@@ -2,7 +2,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { useState } from "react";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { GlassSurface } from "@/components/ledger/glass";
@@ -231,10 +231,10 @@ export default function SettingsScreen() {
                   <View style={styles.weekSelector}>
                     {WEEK.map((label, weekday) => {
                       const active = habit.weekdays.includes(weekday);
-                      return <Pressable key={weekday} accessibilityLabel={`${habit.name}, ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}`} onPress={() => {
+                      return <Pressable key={weekday} accessibilityRole="checkbox" accessibilityLabel={`${habit.name}, ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}`} accessibilityState={{ checked: active }} onPress={() => {
                         const next = active ? habit.weekdays.filter((day) => day !== weekday) : [...habit.weekdays, weekday].sort();
                         if (next.length) updateSchedule.mutate({ habitId: habit.id, weekdays: next }, { onSuccess: () => utils.tracker.day.invalidate() });
-                      }} style={[styles.dayDot, { backgroundColor: active ? p.primary : "transparent", borderColor: p.border }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 11, fontWeight: "600" }}>{label}</Text></Pressable>;
+                      }} style={[styles.dayDot, { backgroundColor: active ? p.primary : p.glassFill, borderColor: active ? p.primary : p.glassBorder }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 12, fontWeight: "600" }}>{label}</Text></Pressable>;
                     })}
                   </View>
                 </View>
@@ -251,9 +251,18 @@ export default function SettingsScreen() {
           <View style={styles.reminderTop}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: p.foreground, fontSize: 16, fontWeight: "600" }}>Daily check-in</Text>
-              <Text style={{ color: p.muted, fontSize: 13, marginTop: 3 }}>Notifications are scheduled on this device.</Text>
+              <Text style={{ color: p.muted, fontSize: 13, marginTop: 3 }}>
+                {reminderEnabled ? "On · tap Save to apply this reminder schedule." : "Off · tap Save to cancel scheduled reminders."}
+              </Text>
             </View>
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: reminderEnabled }} onPress={() => setReminderEnabled(!reminderEnabled)} style={[styles.toggle, { backgroundColor: reminderEnabled ? p.primary : p.glassFill, borderColor: reminderEnabled ? p.primary : p.glassBorder, justifyContent: reminderEnabled ? "flex-end" : "flex-start" }]}><View style={styles.toggleThumb} /></Pressable>
+            <Switch
+              accessibilityLabel="Daily reminder"
+              value={reminderEnabled}
+              onValueChange={setReminderEnabled}
+              trackColor={{ false: p.border, true: p.primary }}
+              thumbColor="#FFFFFF"
+              ios_backgroundColor={p.border}
+            />
           </View>
           <View style={styles.reminderRow}>
             <Text style={{ color: p.foreground, fontSize: 15 }}>Time</Text>
@@ -347,23 +356,21 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
   about: { flexDirection: "row", gap: 12, alignItems: "flex-start", padding: 16 },
-  scheduleRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 12 },
-  weekSelector: { flexDirection: "row", gap: 5 },
-  dayDot: { width: 27, height: 27, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  scheduleRow: { flexDirection: "column", alignItems: "flex-start", gap: 8, paddingBottom: 12 },
+  weekSelector: { flexDirection: "row", gap: 4 },
+  dayDot: { width: 34, height: 34, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   reminderTop: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 18 },
   reminderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   timeInput: { minWidth: 74, textAlign: "center", borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 10, fontSize: 15 },
-  toggle: { width: 52, height: 32, borderRadius: 17, alignItems: "center", padding: 3, borderWidth: StyleSheet.hairlineWidth },
-  toggleThumb: { width: 24, height: 24, backgroundColor: "#FFFFFF", borderRadius: 12, elevation: 2 },
   saveReminder: { marginTop: 16, paddingVertical: 12, borderRadius: 16, alignItems: "center", borderWidth: StyleSheet.hairlineWidth },
 });
 
 function WeekdaySelector({ values, onChange, p }: { values: number[]; onChange: (days: number[]) => void; p: ReturnType<typeof usePalette> }) {
   return <View style={styles.weekSelector}>{WEEK.map((label, weekday) => {
     const active = values.includes(weekday);
-    return <Pressable key={weekday} accessibilityLabel={["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]} onPress={() => {
+    return <Pressable key={weekday} accessibilityRole="checkbox" accessibilityLabel={["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]} accessibilityState={{ checked: active }} onPress={() => {
       const next = active ? values.filter((day) => day !== weekday) : [...values, weekday].sort();
       if (next.length) onChange(next);
-    }} style={[styles.dayDot, { backgroundColor: active ? p.primary : p.glassFill, borderColor: active ? p.primary : p.glassBorder }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 11, fontWeight: "600" }}>{label}</Text></Pressable>;
+    }} style={[styles.dayDot, { backgroundColor: active ? p.primary : p.glassFill, borderColor: active ? p.primary : p.glassBorder }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 12, fontWeight: "600" }}>{label}</Text></Pressable>;
   })}</View>;
 }
