@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { GlassChip } from "@/components/ledger/glass";
 import { GhostButton, HDivider, IconButton, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
 import { useSelectedDate } from "@/context/selected-date";
 import { tapHaptic } from "@/lib/haptics";
@@ -110,11 +111,11 @@ export default function HistoryScreen() {
                       <View
                         style={[
                           styles.cellInner,
-                          isSelected && { borderColor: p.foreground, borderWidth: 1.5 },
+                          isSelected && { backgroundColor: p.primary, borderColor: p.primary, borderWidth: 1.5 },
                           !isSelected && isToday && { borderColor: p.primary, borderWidth: 1.5 },
                         ]}
                       >
-                        <Text style={[styles.cellNum, { color: p.foreground, fontFamily: p.display.medium }]}>
+                        <Text style={[styles.cellNum, { color: isSelected ? "#FFFFFF" : p.foreground, fontFamily: p.display.medium }]}>
                           {parseDateKey(key).getDate()}
                         </Text>
                         <View style={[styles.dot, { backgroundColor: p.paperRule }]}>
@@ -135,16 +136,27 @@ export default function HistoryScreen() {
 
         <View style={{ height: 32 }} />
         <SectionLabel label="Recent entries" />
-        <View style={styles.recentPicker}>{([7, 30, 90] as const).map((days) => <Pressable key={days} onPress={() => setRecentDays(days)} style={[styles.periodOption, { backgroundColor: recentDays === days ? p.primary : p.surface, borderColor: p.border }]}><Text style={{ color: recentDays === days ? "#FFFFFF" : p.foreground, fontSize: 13, fontWeight: "600" }}>{days} days</Text></Pressable>)}</View>
+        <View style={styles.recentPicker}>
+          {([7, 30, 90] as const).map((days) => (
+            <GlassChip
+              key={days}
+              label={`${days} days`}
+              selected={recentDays === days}
+              onPress={() => setRecentDays(days)}
+              style={{ flex: 1 }}
+            />
+          ))}
+        </View>
         {recent.isLoading ? (
           <ActivityIndicator style={{ marginVertical: 24 }} color={p.primary} />
         ) : entries.length === 0 ? (
-          <Text style={[styles.empty, { color: p.muted, fontFamily: p.display.italic }]}>
-            Nothing written yet in the last {recentDays} days.
-          </Text>
+          <LedgerCard>
+            <Text style={[styles.empty, { color: p.muted, fontFamily: p.display.italic }]}>Nothing written yet in the last {recentDays} days.</Text>
+          </LedgerCard>
         ) : (
-          <View>
-            {entries.map((entry, index) => {
+          <LedgerCard>
+            <View>
+              {entries.map((entry, index) => {
               const mood = MOOD_OPTIONS.find((m) => m.value === entry.mood);
               const ratio = completionRate(entry.done, entry.total);
               return (
@@ -162,7 +174,7 @@ export default function HistoryScreen() {
                     }}
                     style={({ pressed }) => [styles.entryRow, { opacity: pressed ? 0.6 : 1 }]}
                   >
-                    <View style={[styles.dateBlock, { borderColor: p.border }]}>
+                    <View style={[styles.dateBlock, { borderColor: p.glassBorder, backgroundColor: p.glassAccent }]}>
                       <Text style={[styles.dateMonth, { color: p.primary }]}>
                         {monthName(parseDateKey(entry.date).getMonth()).slice(0, 3).toUpperCase()}
                       </Text>
@@ -192,8 +204,9 @@ export default function HistoryScreen() {
                   </Pressable>
                 </View>
               );
-            })}
-          </View>
+              })}
+            </View>
+          </LedgerCard>
         )}
       </ScrollView>
     </ScreenContainer>
@@ -261,11 +274,10 @@ function buildCells(monthStart: string, monthEnd: string): (string | null)[][] {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, width: "100%", maxWidth: 560, alignSelf: "center" },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
   title: { fontSize: 38, letterSpacing: -0.8, marginTop: 22 },
   subtitle: { fontSize: 15, marginTop: 2 },
   recentPicker: { flexDirection: "row", gap: 8, marginBottom: 12 },
-  periodOption: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
   calHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   calTitle: { fontSize: 18 },
   weekRow: { flexDirection: "row" },

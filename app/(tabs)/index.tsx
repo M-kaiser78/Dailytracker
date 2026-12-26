@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { useSelectedDate } from "@/context/selected-date";
 import { ScreenContainer } from "@/components/screen-container";
+import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow, HabitRow } from "@/components/ledger/habit-list";
 import { MoodPicker } from "@/components/ledger/mood-picker";
 import { NotesEditor } from "@/components/ledger/notes-editor";
@@ -84,7 +85,7 @@ export default function TodayScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Back to today"
                 onPress={goToToday}
-                style={({ pressed }) => [styles.todayPill, { borderColor: p.primary, opacity: pressed ? 0.6 : 1 }]}
+                style={({ pressed }) => [styles.todayPill, { borderColor: p.primary, backgroundColor: p.glassAccent, opacity: pressed ? 0.75 : 1 }]}
               >
                 <Text style={{ color: p.primary, fontSize: 13, fontWeight: "600" }}>Back to today</Text>
               </Pressable>
@@ -109,10 +110,14 @@ export default function TodayScreen() {
             </Text>
             <Text style={[styles.dateLine, { color: p.muted }]}>{dateLine}</Text>
           </View>
-          <ProgressRing progress={progress} label={`${Math.round(progress * 100)}%`} caption={`${doneCount} of ${total}`} />
+          <GlassSurface style={styles.progressGlass} borderRadius={48} intensity={28}>
+            <ProgressRing progress={progress} label={`${Math.round(progress * 100)}%`} caption={`${doneCount} of ${total}`} />
+          </GlassSurface>
         </View>
 
-        <WeekStrip date={date} today={today} summaries={weekSummary} onSelect={setDate} />
+        <LedgerCard style={styles.weekCard}>
+          <WeekStrip date={date} today={today} summaries={weekSummary} onSelect={setDate} />
+        </LedgerCard>
 
         <View style={{ height: 22 }} />
         <SectionLabel
@@ -133,25 +138,27 @@ export default function TodayScreen() {
             </Pressable>
           </LedgerCard>
         ) : (
-          <View>
-            {habits.map((habit, index) => (
-              <View key={habit.id}>
-                {index > 0 ? <HDivider inset={40} /> : null}
-                <HabitRow
-                  habit={habit}
-                  busy={toggle.isPending && toggle.variables?.habitId === habit.id}
-                  onToggle={() => onToggle(habit.id, habit.done)}
-                />
-              </View>
-            ))}
-            {habits.length > 0 ? <HDivider inset={40} /> : null}
-            <AddHabitRow onAdd={(name) => addHabit.mutateAsync({ name })} pending={addHabit.isPending} />
-            {habits.length > 0 && remaining === 0 && isToday ? (
-              <Text style={[styles.marginNote, { color: p.muted, fontFamily: p.display.italic }]}>
-                Every line checked. A clean page.
-              </Text>
-            ) : null}
-          </View>
+          <LedgerCard>
+            <View>
+              {habits.map((habit, index) => (
+                <View key={habit.id}>
+                  {index > 0 ? <HDivider inset={40} /> : null}
+                  <HabitRow
+                    habit={habit}
+                    busy={toggle.isPending && toggle.variables?.habitId === habit.id}
+                    onToggle={() => onToggle(habit.id, habit.done)}
+                  />
+                </View>
+              ))}
+              {habits.length > 0 ? <HDivider inset={40} /> : null}
+              <AddHabitRow onAdd={(name) => addHabit.mutateAsync({ name })} pending={addHabit.isPending} />
+              {habits.length > 0 && remaining === 0 && isToday ? (
+                <Text style={[styles.marginNote, { color: p.muted, fontFamily: p.display.italic }]}>
+                  Every line checked. A clean page.
+                </Text>
+              ) : null}
+            </View>
+          </LedgerCard>
         )}
 
         <View style={{ height: 30 }} />
@@ -197,7 +204,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
     paddingTop: 8,
-    paddingBottom: 48,
+    paddingBottom: 132,
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
@@ -206,6 +213,8 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   todayPill: { borderWidth: StyleSheet.hairlineWidth * 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   masthead: { flexDirection: "row", alignItems: "flex-end", marginTop: 26, marginBottom: 22, gap: 12 },
+  progressGlass: { width: 94, height: 94, borderRadius: 47, alignItems: "center", justifyContent: "center" },
+  weekCard: { padding: 12, borderRadius: 22 },
   kicker: { fontSize: 11, fontWeight: "700", letterSpacing: 2, marginBottom: 4 },
   dayName: { fontSize: 40, lineHeight: 46, letterSpacing: -0.8 },
   dateLine: { fontSize: 15, marginTop: 2 },

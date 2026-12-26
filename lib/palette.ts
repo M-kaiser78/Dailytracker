@@ -13,10 +13,19 @@ export const FONT_FAMILY = { ...DISPLAY };
 
 export function usePalette() {
   const colors = useColors();
+  const isDark = colors.background.toLowerCase() === "#101114";
   return {
     ...colors,
     fonts: Fonts,
     display: DISPLAY,
+    isDark,
+    glassFill: isDark ? "rgba(35, 38, 46, 0.78)" : "rgba(255, 255, 255, 0.68)",
+    glassVeil: isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.20)",
+    glassBorder: isDark ? "rgba(255, 255, 255, 0.18)" : "rgba(255, 255, 255, 0.88)",
+    glassHighlight: isDark ? "rgba(255, 255, 255, 0.22)" : "rgba(255, 255, 255, 0.90)",
+    glassAccent: isDark ? "rgba(10, 132, 255, 0.24)" : "rgba(0, 122, 255, 0.14)",
+    ambientCool: isDark ? "rgba(10, 132, 255, 0.16)" : "rgba(0, 122, 255, 0.10)",
+    ambientLilac: isDark ? "rgba(145, 110, 255, 0.11)" : "rgba(146, 112, 255, 0.08)",
     coralSoft: colors.primary + "1F",
     inkSoft: colors.foreground + "0F",
     paperRule: colors.foreground + "1A",

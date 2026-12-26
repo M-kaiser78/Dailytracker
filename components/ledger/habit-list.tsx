@@ -36,7 +36,7 @@ function StreakChip({ current, best }: { current: number; best: number }) {
   const p = usePalette();
   if (current === 0 && best === 0) return null;
   return (
-    <View style={styles.chipRow}>
+    <View style={[styles.chipRow, { backgroundColor: p.glassAccent }]}>
       <MaterialIcons name="local-fire-department" size={13} color={current > 0 ? p.primary : p.muted} />
       <Text style={[styles.chip, { color: current > 0 ? p.primary : p.muted }]}>
         {current}d · best {best}d
@@ -186,10 +186,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   name: { fontSize: 16, flexShrink: 1 },
-  chipRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  chipRow: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingHorizontal: 7, paddingVertical: 3, borderRadius: 10 },
   chip: { fontSize: 12, fontWeight: "600" },
   input: { flex: 1, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   done: { paddingHorizontal: 6, paddingVertical: 4 },
   doneText: { fontSize: 15, fontWeight: "600" },
 });
-

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow } from "@/components/ledger/habit-list";
 import { GhostButton, HDivider, LedgerCard, SectionLabel, SunriseMark, Wordmark } from "@/components/ledger/primitives";
 import { useSelectedDate } from "@/context/selected-date";
@@ -252,15 +253,15 @@ export default function SettingsScreen() {
               <Text style={{ color: p.foreground, fontSize: 16, fontWeight: "600" }}>Daily check-in</Text>
               <Text style={{ color: p.muted, fontSize: 13, marginTop: 3 }}>Notifications are scheduled on this device.</Text>
             </View>
-            <Pressable accessibilityRole="switch" accessibilityState={{ checked: reminderEnabled }} onPress={() => setReminderEnabled(!reminderEnabled)} style={[styles.toggle, { backgroundColor: reminderEnabled ? p.primary : p.border }]}><View style={styles.toggleThumb} /></Pressable>
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: reminderEnabled }} onPress={() => setReminderEnabled(!reminderEnabled)} style={[styles.toggle, { backgroundColor: reminderEnabled ? p.primary : p.glassFill, borderColor: reminderEnabled ? p.primary : p.glassBorder, justifyContent: reminderEnabled ? "flex-end" : "flex-start" }]}><View style={styles.toggleThumb} /></Pressable>
           </View>
           <View style={styles.reminderRow}>
             <Text style={{ color: p.foreground, fontSize: 15 }}>Time</Text>
-            <TextInput value={reminderTime} onChangeText={setReminderTime} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="20:00" placeholderTextColor={p.muted} style={[styles.timeInput, { color: p.foreground, borderColor: p.border }]} />
+            <TextInput value={reminderTime} onChangeText={setReminderTime} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="20:00" placeholderTextColor={p.muted} style={[styles.timeInput, { color: p.foreground, borderColor: p.glassBorder, backgroundColor: p.glassFill }]} />
           </View>
           <Text style={{ color: p.muted, fontSize: 12, marginBottom: 8 }}>Repeat</Text>
           <WeekdaySelector values={reminderDays} onChange={setReminderDays} p={p} />
-          <Pressable disabled={savingReminder} onPress={saveReminder} style={[styles.saveReminder, { backgroundColor: p.primary, opacity: savingReminder ? 0.6 : 1 }]}><Text style={{ color: "#FFFFFF", fontWeight: "600" }}>{savingReminder ? "Saving…" : "Save reminder"}</Text></Pressable>
+          <Pressable disabled={savingReminder} onPress={saveReminder} style={[styles.saveReminder, { backgroundColor: p.primary, borderColor: p.glassHighlight, opacity: savingReminder ? 0.6 : 1 }]}><Text style={{ color: "#FFFFFF", fontWeight: "600" }}>{savingReminder ? "Saving…" : "Save reminder"}</Text></Pressable>
           {Platform.OS === "web" ? <Text style={{ color: p.muted, fontSize: 12, marginTop: 10 }}>Open the Android app to schedule device notifications.</Text> : null}
         </LedgerCard>
 
@@ -274,7 +275,7 @@ export default function SettingsScreen() {
 
         <View style={{ height: 32 }} />
         <SectionLabel label="Appearance" />
-        <View style={styles.segment}>
+        <GlassSurface style={styles.segment} borderRadius={18} intensity={26}>
           {(["light", "dark"] as const).map((scheme) => {
             const active = colorScheme === scheme;
             return (
@@ -289,8 +290,8 @@ export default function SettingsScreen() {
                 style={({ pressed }) => [
                   styles.segmentItem,
                   {
-                    backgroundColor: active ? p.foreground : "transparent",
-                    borderColor: p.border,
+                    backgroundColor: active ? p.primary : "transparent",
+                    borderColor: active ? p.primary : "transparent",
                     opacity: pressed ? 0.7 : 1,
                   },
                 ]}
@@ -298,24 +299,24 @@ export default function SettingsScreen() {
                 <MaterialIcons
                   name={scheme === "light" ? "wb-sunny" : "nightlight-round"}
                   size={16}
-                  color={active ? p.background : p.muted}
+                  color={active ? "#FFFFFF" : p.muted}
                 />
-                <Text style={{ color: active ? p.background : p.foreground, fontSize: 14, fontWeight: "500" }}>
+                <Text style={{ color: active ? "#FFFFFF" : p.foreground, fontSize: 14, fontWeight: "600" }}>
                   {scheme === "light" ? "Light" : "Dark"}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </GlassSurface>
 
         <View style={{ height: 32 }} />
         <SectionLabel label="About" />
-        <View style={styles.about}>
+        <GlassSurface style={styles.about} borderRadius={20}>
           <SunriseMark size={26} />
           <Text style={{ color: p.muted, fontSize: 14, lineHeight: 21 }}>
             Daytrack keeps your habits, schedules, mood, water and notes together. Account data syncs across devices; reminders are local to this device. Build 2.0.
           </Text>
-        </View>
+        </GlassSurface>
 
         <View style={{ marginTop: 28 }}>
           <GhostButton label="Sign out" icon="logout" tone="muted" onPress={signOut} />
@@ -326,7 +327,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, width: "100%", maxWidth: 560, alignSelf: "center" },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
   title: { fontSize: 38, letterSpacing: -0.8, marginTop: 22 },
   profile: { flexDirection: "row", alignItems: "center", gap: 14 },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
   manageRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14 },
   input: { flex: 1, fontSize: 16, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   iconHit: { padding: 2 },
-  segment: { flexDirection: "row", gap: 10 },
+  segment: { flexDirection: "row", gap: 8, padding: 5 },
   segmentItem: {
     flex: 1,
     flexDirection: "row",
@@ -345,16 +346,16 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
-  about: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  about: { flexDirection: "row", gap: 12, alignItems: "flex-start", padding: 16 },
   scheduleRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 12 },
   weekSelector: { flexDirection: "row", gap: 5 },
   dayDot: { width: 27, height: 27, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   reminderTop: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 18 },
   reminderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   timeInput: { minWidth: 74, textAlign: "center", borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 10, fontSize: 15 },
-  toggle: { width: 50, height: 30, borderRadius: 16, justifyContent: "center", padding: 3 },
-  toggleThumb: { width: 24, height: 24, backgroundColor: "#FFFFFF", borderRadius: 12, alignSelf: "flex-end" },
-  saveReminder: { marginTop: 16, paddingVertical: 12, borderRadius: 14, alignItems: "center" },
+  toggle: { width: 52, height: 32, borderRadius: 17, alignItems: "center", padding: 3, borderWidth: StyleSheet.hairlineWidth },
+  toggleThumb: { width: 24, height: 24, backgroundColor: "#FFFFFF", borderRadius: 12, elevation: 2 },
+  saveReminder: { marginTop: 16, paddingVertical: 12, borderRadius: 16, alignItems: "center", borderWidth: StyleSheet.hairlineWidth },
 });
 
 function WeekdaySelector({ values, onChange, p }: { values: number[]; onChange: (days: number[]) => void; p: ReturnType<typeof usePalette> }) {
@@ -363,6 +364,6 @@ function WeekdaySelector({ values, onChange, p }: { values: number[]; onChange: 
     return <Pressable key={weekday} accessibilityLabel={["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]} onPress={() => {
       const next = active ? values.filter((day) => day !== weekday) : [...values, weekday].sort();
       if (next.length) onChange(next);
-    }} style={[styles.dayDot, { backgroundColor: active ? p.primary : "transparent", borderColor: p.border }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 11, fontWeight: "600" }}>{label}</Text></Pressable>;
+    }} style={[styles.dayDot, { backgroundColor: active ? p.primary : p.glassFill, borderColor: active ? p.primary : p.glassBorder }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 11, fontWeight: "600" }}>{label}</Text></Pressable>;
   })}</View>;
 }

@@ -40,7 +40,7 @@ export function WaterTracker({
               <MaterialIcons
                 name={filled ? "water-drop" : "water-drop"}
                 size={28}
-                color={filled ? p.primary : p.paperRule}
+                color={filled ? p.primary : p.glassBorder}
               />
             </Pressable>
           );

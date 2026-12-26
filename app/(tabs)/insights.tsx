@@ -1,8 +1,9 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { GlassChip } from "@/components/ledger/glass";
 import { HDivider, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
 import { ProgressRing } from "@/components/ledger/progress-ring";
 import { usePalette } from "@/lib/palette";
@@ -51,7 +52,15 @@ export default function InsightsScreen() {
         <Text style={[styles.subtitle, { color: p.muted }]}>Patterns across your scheduled routines.</Text>
 
         <View style={styles.periodPicker}>
-          {([7, 30, 90] as const).map((days) => <Pressable key={days} onPress={() => setPeriod(days)} style={[styles.periodOption, { backgroundColor: period === days ? p.primary : p.surface, borderColor: p.border }]}><Text style={{ color: period === days ? "#FFFFFF" : p.foreground, fontSize: 13, fontWeight: "600" }}>{days} days</Text></Pressable>)}
+          {([7, 30, 90] as const).map((days) => (
+            <GlassChip
+              key={days}
+              label={`${days} days`}
+              selected={period === days}
+              onPress={() => setPeriod(days)}
+              style={{ flex: 1 }}
+            />
+          ))}
         </View>
 
         <View style={{ height: 24 }} />
@@ -79,49 +88,53 @@ export default function InsightsScreen() {
 
         <View style={{ height: 32 }} />
         <SectionLabel label="Completion by day" />
-        <View style={styles.barChart}>
-          {all.map((day) => {
-            const ratio = day.total > 0 ? day.done / day.total : 0;
-            return (
-              <View key={day.date} style={styles.barCol}>
-                <View style={[styles.barTrack, { backgroundColor: p.paperRule }]}>
-                  <View style={[styles.barFill, { height: `${Math.max(ratio * 100, 3)}%`, backgroundColor: p.primary }]} />
+        <LedgerCard style={styles.chartCard}>
+          <View style={styles.barChart}>
+            {all.map((day) => {
+              const ratio = day.total > 0 ? day.done / day.total : 0;
+              return (
+                <View key={day.date} style={styles.barCol}>
+                  <View style={[styles.barTrack, { backgroundColor: p.paperRule }]}>
+                    <View style={[styles.barFill, { height: `${Math.max(ratio * 100, 3)}%`, backgroundColor: p.primary }]} />
+                  </View>
+                  <Text style={{ color: p.muted, fontSize: 10, marginTop: 6 }}>{weekdayShort(day.date)[0]}</Text>
                 </View>
-                <Text style={{ color: p.muted, fontSize: 10, marginTop: 6 }}>{weekdayShort(day.date)[0]}</Text>
-              </View>
-            );
-          })}
-        </View>
+              );
+            })}
+          </View>
+        </LedgerCard>
 
         <View style={{ height: 32 }} />
         <SectionLabel label="Mood trend" />
-        <View style={styles.barChart}>
-          {all.map((day) => {
-            const h = day.mood ? (day.mood / MOOD_MAX) * 100 : 3;
-            return (
-              <View key={day.date} style={styles.barCol}>
-                <View style={[styles.barTrack, { backgroundColor: p.paperRule, height: 84 }]}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      {
-                        height: `${h}%`,
-                        backgroundColor: day.mood ? p.foreground : "transparent",
-                        opacity: day.mood ? 0.35 + day.mood * 0.13 : 0,
-                      },
-                    ]}
-                  />
+        <LedgerCard style={styles.chartCard}>
+          <View style={styles.barChart}>
+            {all.map((day) => {
+              const h = day.mood ? (day.mood / MOOD_MAX) * 100 : 3;
+              return (
+                <View key={day.date} style={styles.barCol}>
+                  <View style={[styles.barTrack, { backgroundColor: p.paperRule, height: 84 }]}>
+                    <View
+                      style={[
+                        styles.barFill,
+                        {
+                          height: `${h}%`,
+                          backgroundColor: day.mood ? p.foreground : "transparent",
+                          opacity: day.mood ? 0.35 + day.mood * 0.13 : 0,
+                        },
+                      ]}
+                    />
+                  </View>
+                  <Text style={{ color: p.muted, fontSize: 10, marginTop: 6 }}>{weekdayShort(day.date)[0]}</Text>
                 </View>
-                <Text style={{ color: p.muted, fontSize: 10, marginTop: 6 }}>{weekdayShort(day.date)[0]}</Text>
-              </View>
-            );
-          })}
-        </View>
-        <Text style={{ color: p.muted, fontSize: 13, marginTop: 10 }}>
-          {moodLabel
-            ? `Most days averaged "${moodLabel.label.toLowerCase()}" ${moodLabel.emoji} (${moodAvg!.toFixed(1)} / 5)`
-            : "No moods logged yet."}
-        </Text>
+              );
+            })}
+          </View>
+          <Text style={{ color: p.muted, fontSize: 13, marginTop: 12 }}>
+            {moodLabel
+              ? `Most days averaged "${moodLabel.label.toLowerCase()}" ${moodLabel.emoji} (${moodAvg!.toFixed(1)} / 5)`
+              : "No moods logged yet."}
+          </Text>
+        </LedgerCard>
 
         <View style={{ height: 32 }} />
         <SectionLabel label="Habit streaks" />
@@ -176,11 +189,11 @@ export default function InsightsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, width: "100%", maxWidth: 560, alignSelf: "center" },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
   title: { fontSize: 38, letterSpacing: -0.8, marginTop: 22 },
   subtitle: { fontSize: 15, marginTop: 2 },
   periodPicker: { flexDirection: "row", gap: 8, marginTop: 18 },
-  periodOption: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
+  chartCard: { padding: 16 },
   summaryRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   cardKicker: { fontSize: 11, fontWeight: "600", letterSpacing: 1.4 },
   bigNumber: { fontSize: 52, lineHeight: 58, letterSpacing: -1 },

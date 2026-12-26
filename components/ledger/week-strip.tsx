@@ -79,13 +79,13 @@ export function WeekStrip({
               <View
                 style={[
                   styles.numWrap,
-                  selected && { backgroundColor: p.foreground },
+                  selected && { backgroundColor: p.primary, borderColor: p.glassBorder, borderWidth: StyleSheet.hairlineWidth },
                 ]}
               >
                 <Text
                   style={[
                     styles.num,
-                    { color: selected ? p.background : p.foreground, fontFamily: p.display.medium },
+                    { color: selected ? "#FFFFFF" : p.foreground, fontFamily: p.display.medium },
                   ]}
                 >
                   {parseDateKey(key).getDate()}

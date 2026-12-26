@@ -46,8 +46,8 @@ export function MoodPicker({
               style={({ pressed }) => [
                 styles.option,
                 {
-                  borderColor: active ? p.primary : p.border,
-                  backgroundColor: active ? p.primary + "18" : "transparent",
+                  borderColor: active ? p.primary : p.glassBorder,
+                  backgroundColor: active ? p.glassAccent : p.glassFill,
                   transform: [{ scale: pressed ? 0.94 : active ? 1.04 : 1 }],
                 },
               ]}

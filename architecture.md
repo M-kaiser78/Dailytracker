@@ -42,20 +42,22 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 - Login gate — updated branded sign-in screen.
 - Android widget — shows a daily completion snapshot; Today has the in-app `+1 glass` quick action. Snapshot refreshes when Today loads or its data changes; widget taps are not implemented.
 
-## Design — iOS-inspired, Android-native
+## Design — iOS-inspired liquid glass, Android-native
 
-- **Design Movement**: Modern iOS utility interface — clean hierarchy, grouped controls, refined typography, and quiet surfaces, adapted to Android's native navigation and affordances.
-- **Core Principles**: focused and glanceable; one-thumb reach; layered but calm; native system behavior wins over cosmetic imitation.
-- **Color Philosophy**: soft neutral gray canvas with white grouped cards and a restrained iOS-like blue action color; accessible ink contrast in light and dark modes.
-- **Layout Paradigm**: edge-to-edge scroll views, generous large titles, card-grouped settings, short section labels, and persistent bottom tabs.
-- **Signature Elements**: oversized page headings; small rounded icon wells; slim progress bars and state chips; one clear blue action per section.
+- **Design Movement**: iOS-inspired liquid glass — layered translucent materials, restrained blur, polished edge highlights, and clear hierarchy, adapted to Android's native navigation and affordances.
+- **Core Principles**: focused and glanceable; one-thumb reach; softly layered but calm; native system behavior and readable contrast win over cosmetic imitation.
+- **Color Philosophy**: quiet neutral canvases with subtle ambient color, translucent light/dark glass surfaces, and a restrained blue action color; text and selected states retain strong contrast in both themes.
+- **Layout Paradigm**: edge-to-edge scroll views, generous large titles, grouped floating glass surfaces, short section labels, and a raised translucent bottom tab bar that respects Android safe areas.
+- **Signature Elements**: oversized page headings; softly blurred rounded surfaces with fine reflective borders; compact liquid tab pill, progress traces, and one clear blue action per section.
 - **Interaction Philosophy**: direct, predictable controls with native Android permission prompts and back navigation; every control retains a readable label and generous touch target.
-- **Animation**: brief 150–220 ms opacity/scale feedback; no decorative bouncing or motion-dependent state.
+- **Animation**: brief 150–220 ms opacity/scale feedback for controls and selected tabs; no decorative bouncing or motion-dependent state.
 - **Typography System**: Android system sans family for both headings and body; strong size/weight hierarchy inspired by iOS, avoiding reliance on downloaded display fonts.
 - **Brand Essence**: A calm, modern daily companion that makes routines easy to see and finish. Clear, gentle, dependable.
 - **Brand Voice**: concise, supportive, plain-language prompts. Examples: “A little progress adds up.” and “Your day, at a glance.”
 - **Wordmark & Logo**: retain the recognizable Daytrack sunrise mark while aligning its wordmark with the simpler system-typography palette.
 - **Signature Brand Color**: Daytrack Blue (#0A84FF), with an Android-tuned contrast pairing in dark mode.
+
+Glass is a material treatment, not a loss of clarity: native blur is backed by theme-aware translucent tint and a subtle border/highlight, cards keep sufficient text contrast, and interactive controls keep visible selected/pressed states. If Android/API or Web preview cannot render native blur, use the same translucent tint, highlights, and shadow as a graceful fallback. Preserve native Android status/navigation areas, back behavior, permission dialogs, and accessible touch targets.
 
 ## Native preview boundary
 
