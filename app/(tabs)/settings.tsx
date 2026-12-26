@@ -14,6 +14,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
 import { trpc } from "@/lib/trpc";
+import { buildWeeklyReminderTrigger } from "@/shared/reminders";
 
 const WEEK = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -95,7 +96,17 @@ export default function SettingsScreen() {
           const [hour, minute] = reminderTime.split(":").map(Number);
           await Promise.all(reminderDays.map((weekday) => Notifications.scheduleNotificationAsync({
             content: { title: "A little reminder", body: "Take a moment to check in with today." },
-            trigger: { type: Notifications.SchedulableTriggerInputTypes.CALENDAR, weekday: weekday + 1, hour, minute, repeats: true, ...(Platform.OS === "android" ? { channelId: "daily-reminders" } : {}) },
+            trigger: buildWeeklyReminderTrigger(
+              Platform.OS === "android" ? "android" : "ios",
+              weekday,
+              hour,
+              minute,
+              {
+                weekly: Notifications.SchedulableTriggerInputTypes.WEEKLY,
+                calendar: Notifications.SchedulableTriggerInputTypes.CALENDAR,
+              },
+              "daily-reminders",
+            ),
           })));
         }
       }

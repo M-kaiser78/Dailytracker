@@ -22,6 +22,7 @@ import {
   waterProgress,
   type DaySummary,
 } from "../shared/tracker";
+import { buildWeeklyReminderTrigger } from "../shared/reminders";
 
 const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
 
@@ -67,6 +68,36 @@ describe("scheduled routines", () => {
   it("parses weekday strings and defaults malformed schedules to all days", () => {
     expect(parseWeekdays("1,3,5")).toEqual([1, 3, 5]);
     expect(parseWeekdays("bad")).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("platform weekly reminder triggers", () => {
+  const types = { weekly: "weekly", calendar: "calendar" } as const;
+
+  it("uses Android's weekly trigger and maps Sunday to weekday 1", () => {
+    expect(buildWeeklyReminderTrigger("android", 0, 20, 30, types, "daily-reminders")).toEqual({
+      type: "weekly",
+      weekday: 1,
+      hour: 20,
+      minute: 30,
+      channelId: "daily-reminders",
+    });
+  });
+
+  it("uses a repeating calendar trigger on iOS and maps Saturday to weekday 7", () => {
+    expect(buildWeeklyReminderTrigger("ios", 6, 8, 5, types, "daily-reminders")).toEqual({
+      type: "calendar",
+      weekday: 7,
+      hour: 8,
+      minute: 5,
+      repeats: true,
+    });
+  });
+
+  it("rejects weekdays outside JavaScript's Sunday-to-Saturday range", () => {
+    expect(() => buildWeeklyReminderTrigger("android", 7, 20, 0, types, "daily-reminders")).toThrow(
+      RangeError,
+    );
   });
 });
 
