@@ -55,9 +55,9 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 
 - **Design Movement**: iOS-inspired liquid glass — layered translucent materials, restrained blur, polished edge highlights, and clear hierarchy, adapted to Android's native navigation and affordances.
 - **Core Principles**: focused and glanceable; one-thumb reach; softly layered but calm; native system behavior and readable contrast win over cosmetic imitation.
-- **Color Philosophy**: quiet neutral canvases with subtle ambient color, translucent light/dark glass surfaces, and a restrained blue action color; text and selected states retain strong contrast in both themes.
-- **Layout Paradigm**: edge-to-edge scroll views, generous large titles, grouped floating glass surfaces, short section labels, and a raised translucent bottom tab bar that respects Android safe areas.
-- **Signature Elements**: oversized page headings; softly blurred rounded surfaces with fine reflective borders; compact liquid tab pill, progress traces, and one clear blue action per section.
+- **Color Philosophy**: bright neutral light surfaces and an OLED-black dark canvas with graphite cards, subtle ambient color, and restrained blue progress/selection accents; streaks use warm orange while text remains high-contrast.
+- **Layout Paradigm**: edge-to-edge scroll views, a large Today title paired with daily progress, a compact week of circular date indicators, grouped checklist rows, and a raised translucent bottom tab bar that respects Android safe areas.
+- **Signature Elements**: oversized page headings; circular weekly/daily progress rings; graphite checklist cards with warm streak labels; compact liquid tab pill and one clear blue action per section.
 - **Interaction Philosophy**: direct, predictable controls with native Android permission prompts and back navigation; every control retains a readable label and generous touch target.
 - **Animation**: brief 150–220 ms opacity/scale feedback for controls and selected tabs; no decorative bouncing or motion-dependent state.
 - **Typography System**: Android system sans family for both headings and body; strong size/weight hierarchy inspired by iOS, avoiding reliance on downloaded display fonts.

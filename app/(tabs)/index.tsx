@@ -3,11 +3,10 @@ import { useEffect } from "react";
 
 import { useSelectedDate } from "@/context/selected-date";
 import { ScreenContainer } from "@/components/screen-container";
-import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow, HabitRow } from "@/components/ledger/habit-list";
 import { MoodPicker } from "@/components/ledger/mood-picker";
 import { NotesEditor } from "@/components/ledger/notes-editor";
-import { HDivider, IconButton, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
+import { HDivider, LedgerCard, SectionLabel } from "@/components/ledger/primitives";
 import { ProgressRing } from "@/components/ledger/progress-ring";
 import { WaterTracker } from "@/components/ledger/water-tracker";
 import { WeekStrip } from "@/components/ledger/week-strip";
@@ -22,7 +21,7 @@ import {
 import { successHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
 import { trpc } from "@/lib/trpc";
-import { addDays, formatLong, monthName, parseDateKey, relativeDayLabel, weekDays } from "@/shared/date";
+import { formatLong, weekDays } from "@/shared/date";
 import { completionRate } from "@/shared/tracker";
 
 export default function TodayScreen() {
@@ -51,9 +50,6 @@ export default function TodayScreen() {
   const total = habits.length;
   const progress = completionRate(doneCount, total);
   const isToday = date === today;
-  const parsed = parseDateKey(date);
-  const dateLine = formatLong(date).split(", ")[1] ?? monthName(parsed.getMonth());
-
   const remaining = total - doneCount;
 
   const onToggle = (habitId: number, wasDone: boolean) => {
@@ -77,42 +73,26 @@ export default function TodayScreen() {
           />
         }
       >
-        <View style={styles.headerRow}>
-          <Wordmark />
-          <View style={styles.headerActions}>
-            {!isToday ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Back to today"
-                onPress={goToToday}
-                style={({ pressed }) => [styles.todayPill, { borderColor: p.primary, backgroundColor: p.glassAccent, opacity: pressed ? 0.75 : 1 }]}
-              >
-                <Text style={{ color: p.primary, fontSize: 13, fontWeight: "600" }}>Back to today</Text>
-              </Pressable>
-            ) : null}
-            <IconButton name="chevron-left" label="Previous day" size={18} tone="muted" onPress={() => setDate(addDays(date, -1))} />
-            <IconButton
-              name="chevron-right"
-              label="Next day"
-              size={18}
-              tone="muted"
-              disabled={date >= today}
-              onPress={() => setDate(addDays(date, 1))}
-            />
-          </View>
-        </View>
-
         <View style={styles.masthead}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.kicker, { color: p.primary }]}>{relativeDayLabel(date, today).toUpperCase()}</Text>
-            <Text style={[styles.dayName, { color: p.foreground, fontFamily: p.display.regular }]}>
-              {formatLong(date).split(", ")[0]}
-            </Text>
-            <Text style={[styles.dateLine, { color: p.muted }]}>{dateLine}</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={styles.titleRow}>
+              <Text style={[styles.dayName, { color: p.foreground, fontFamily: p.display.regular }]}>
+                {isToday ? "Today" : formatLong(date).split(", ")[0]}
+              </Text>
+              {!isToday ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Back to today"
+                  onPress={goToToday}
+                  style={({ pressed }) => [styles.todayPill, { borderColor: p.primary, backgroundColor: p.glassAccent, opacity: pressed ? 0.75 : 1 }]}
+                >
+                  <Text style={{ color: p.primary, fontSize: 12, fontWeight: "600" }}>Today</Text>
+                </Pressable>
+              ) : null}
+            </View>
+            <Text style={[styles.dateLine, { color: p.muted }]}>{formatLong(date)}</Text>
           </View>
-          <GlassSurface style={styles.progressGlass} borderRadius={48} intensity={28}>
-            <ProgressRing progress={progress} label={`${Math.round(progress * 100)}%`} caption={`${doneCount} of ${total}`} />
-          </GlassSurface>
+          <ProgressRing size={82} stroke={7} progress={progress} label={`${Math.round(progress * 100)}%`} />
         </View>
 
         <LedgerCard style={styles.weekCard}>
@@ -142,7 +122,7 @@ export default function TodayScreen() {
             <View>
               {habits.map((habit, index) => (
                 <View key={habit.id}>
-                  {index > 0 ? <HDivider inset={40} /> : null}
+                  {index > 0 ? <HDivider /> : null}
                   <HabitRow
                     habit={habit}
                     busy={toggle.isPending && toggle.variables?.habitId === habit.id}
@@ -150,7 +130,7 @@ export default function TodayScreen() {
                   />
                 </View>
               ))}
-              {habits.length > 0 ? <HDivider inset={40} /> : null}
+              {habits.length > 0 ? <HDivider /> : null}
               <AddHabitRow onAdd={(name) => addHabit.mutateAsync({ name })} pending={addHabit.isPending} />
               {habits.length > 0 && remaining === 0 && isToday ? (
                 <Text style={[styles.marginNote, { color: p.muted, fontFamily: p.display.italic }]}>
@@ -202,20 +182,17 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12,
     paddingBottom: 132,
     width: "100%",
     maxWidth: 560,
     alignSelf: "center",
   },
-  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  todayPill: { borderWidth: StyleSheet.hairlineWidth * 2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  masthead: { flexDirection: "row", alignItems: "flex-end", marginTop: 26, marginBottom: 22, gap: 12 },
-  progressGlass: { width: 94, height: 94, borderRadius: 47, alignItems: "center", justifyContent: "center" },
-  weekCard: { padding: 12, borderRadius: 22 },
-  kicker: { fontSize: 11, fontWeight: "700", letterSpacing: 2, marginBottom: 4 },
+  masthead: { flexDirection: "row", alignItems: "center", marginTop: 8, marginBottom: 20, gap: 12 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  todayPill: { borderWidth: StyleSheet.hairlineWidth * 2, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 5 },
+  weekCard: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 22 },
   dayName: { fontSize: 40, lineHeight: 46, letterSpacing: -0.8 },
   dateLine: { fontSize: 15, marginTop: 2 },
   marginNote: { fontSize: 15, marginTop: 4, marginLeft: 40 },

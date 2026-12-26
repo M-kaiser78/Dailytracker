@@ -36,10 +36,10 @@ function StreakChip({ current, best }: { current: number; best: number }) {
   const p = usePalette();
   if (current === 0 && best === 0) return null;
   return (
-    <View style={[styles.chipRow, { backgroundColor: p.glassAccent }]}>
-      <MaterialIcons name="local-fire-department" size={13} color={current > 0 ? p.primary : p.muted} />
-      <Text style={[styles.chip, { color: current > 0 ? p.primary : p.muted }]}>
-        {current}d · best {best}d
+    <View style={styles.chipRow}>
+      <MaterialIcons name="local-fire-department" size={14} color={current > 0 ? p.warning : p.muted} />
+      <Text style={[styles.chip, { color: current > 0 ? p.warning : p.muted }]}>
+        {current}-day streak · best {best}
       </Text>
     </View>
   );
@@ -174,20 +174,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    paddingVertical: 13,
+    paddingVertical: 15,
   },
   rowText: { flex: 1, gap: 3 },
   check: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     borderWidth: 1.8,
     alignItems: "center",
     justifyContent: "center",
   },
-  name: { fontSize: 16, flexShrink: 1 },
-  chipRow: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingHorizontal: 7, paddingVertical: 3, borderRadius: 10 },
-  chip: { fontSize: 12, fontWeight: "600" },
+  name: { fontSize: 17, flexShrink: 1 },
+  chipRow: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" },
+  chip: { fontSize: 13, fontWeight: "700" },
   input: { flex: 1, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   done: { paddingHorizontal: 6, paddingVertical: 4 },
   doneText: { fontSize: 15, fontWeight: "600" },

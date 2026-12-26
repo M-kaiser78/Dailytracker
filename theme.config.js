@@ -2,7 +2,7 @@
 /** @type {const} */
 const themeColors = {
   primary: { light: '#007AFF', dark: '#0A84FF' },
-  background: { light: '#F2F2F7', dark: '#101114' },
+  background: { light: '#F2F2F7', dark: '#000000' },
   surface: { light: '#FFFFFF', dark: '#1C1C1E' },
   foreground: { light: '#1C1C1E', dark: '#F5F5F7' },
   muted: { light: '#6E6E73', dark: '#A1A1A6' },

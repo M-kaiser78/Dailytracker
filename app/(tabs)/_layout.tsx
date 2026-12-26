@@ -44,7 +44,7 @@ function LiquidTabBackground() {
         <GlassSurface
           intensity={28}
           borderRadius={23}
-          style={[styles.sliderGlass, { backgroundColor: p.glassAccent, borderColor: p.glassBorder }]}
+          style={[styles.sliderGlass, { backgroundColor: p.activeTabFill, borderColor: p.glassBorder }]}
         />
       </Animated.View>
     </View>
