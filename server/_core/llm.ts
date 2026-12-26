@@ -59,6 +59,9 @@ export type InvokeParams = {
   tool_choice?: ToolChoice;
   maxTokens?: number;
   max_tokens?: number;
+  maxCompletionTokens?: number;
+  max_completion_tokens?: number;
+  maxRetries?: number;
   outputSchema?: OutputSchema;
   output_schema?: OutputSchema;
   responseFormat?: ResponseFormat;
@@ -282,13 +285,20 @@ const computeBackoffDelay = (attempt: number, retryAfterMs?: number): number => 
 
 // Retries non-2xx responses and network errors with exponential backoff, then returns
 // the final Response so callers keep their existing error handling.
-const fetchWithBackoff = async (url: string, init: FetchInit): Promise<Response> => {
+const fetchWithBackoff = async (
+  url: string,
+  init: FetchInit,
+  maxRetries = RETRY_MAX_RETRIES,
+): Promise<Response> => {
+  if (!Number.isInteger(maxRetries) || maxRetries < 0 || maxRetries > RETRY_MAX_RETRIES) {
+    throw new RangeError(`maxRetries must be an integer from 0 to ${RETRY_MAX_RETRIES}`);
+  }
   let lastError: unknown;
 
-  for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const response = await fetch(url, init);
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
+      if (response.ok || attempt === maxRetries) {
         return response;
       }
 
@@ -302,7 +312,7 @@ const fetchWithBackoff = async (url: string, init: FetchInit): Promise<Response>
       await sleep(computeBackoffDelay(attempt, retryAfterMs));
     } catch (error) {
       lastError = error;
-      if (attempt === RETRY_MAX_RETRIES) throw error;
+      if (attempt === maxRetries) throw error;
       console.warn("LLM request retry scheduled after network failure");
       await sleep(computeBackoffDelay(attempt));
     }
@@ -330,6 +340,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     reasoning,
     maxTokens,
     max_tokens,
+    maxCompletionTokens,
+    max_completion_tokens,
+    maxRetries,
   } = params;
 
   const payload: Record<string, unknown> = {
@@ -354,6 +367,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.max_tokens = resolvedMaxTokens;
   }
 
+  const resolvedMaxCompletionTokens = max_completion_tokens ?? maxCompletionTokens;
+  if (typeof resolvedMaxCompletionTokens === "number") {
+    payload.max_completion_tokens = resolvedMaxCompletionTokens;
+  }
+
   if (thinking) {
     payload.thinking = thinking;
   }
@@ -372,14 +390,18 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetchWithBackoff(resolveApiUrl(), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+  const response = await fetchWithBackoff(
+    resolveApiUrl(),
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${ENV.forgeApiKey}`,
+      },
+      body: JSON.stringify(payload),
     },
-    body: JSON.stringify(payload),
-  });
+    maxRetries,
+  );
 
   if (!response.ok) {
     const errorText = await response.text();

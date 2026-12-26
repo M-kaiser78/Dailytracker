@@ -323,7 +323,7 @@ export default function SettingsScreen() {
         <GlassSurface style={styles.about} borderRadius={20}>
           <SunriseMark size={26} />
           <Text style={{ color: p.muted, fontSize: 14, lineHeight: 21 }}>
-            Daytrack keeps your habits, schedules, mood, water and notes together. Account data syncs across devices; reminders are local to this device. Build 2.0.
+            Daytrack keeps your habits, schedules, mood, water and notes together. Account data syncs across devices; reminders are local to this device. Build 3.0.
           </Text>
         </GlassSurface>
 

@@ -63,7 +63,7 @@ const config: ExpoConfig & { logoUrl: string } = {
   logoUrl: "./assets/images/icon.png",
   name: env.appName,
   slug: env.appSlug,
-  version: "1.0.0",
+  version: "3.0.0",
   extra: publicRuntime,
   orientation: "portrait",
   icon: "./assets/images/icon.png",

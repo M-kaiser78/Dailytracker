@@ -30,6 +30,14 @@ All persisted user data is scoped by `userId`.
 - `tracker.toggleHabit({ habitId, date })`, `tracker.setMood`, `tracker.setWater`, `tracker.setNote` — existing per-day logging.
 - `tracker.preferences / setPreferences` — retrieve and update account reminder preferences; local notification scheduling remains in the device app.
 - `tracker.exportData` — read-only complete account export (habits, weekday schedules, day logs, checks, reminder preferences); no cross-account IDs or private auth/session data.
+- `tracker.coachChat` — protected, user-triggered AI response. The server constructs a compact seven-day summary using only the authenticated account's active habit names/schedules and recent completion, mood, and water aggregates; journal notes and all-time streak data are excluded. It passes a bounded user/assistant transcript to the server-only built-in LLM helper and returns plain text. Each explicit Send/Retry action makes at most one model request; automatic retries and page-load/background calls are disabled.
+
+## AI Coach
+
+- `app/coach.tsx` is a full-screen route linked from Insights, with a calm glass chat surface, prompt starters, retry/clear controls, and loading/error states. Message state is in memory only and is discarded when the screen unmounts.
+- Before the first request in a screen session, the user sees what account summary and message text will be sent, that Daytrack does not persist the transcript, and that model use spends the project's Manus AI allowance and may use paid Webdev balance after that allowance.
+- Use the currently available `gpt-6-luna` model through `server/_core/llm.ts`, with a low reasoning effort and a short output cap. The request includes only a bounded recent transcript and the server-derived tracker summary; it has no tools or authority to change tracker data. The authenticated tRPC procedure does not accept caller-provided tracker context.
+- Do not store prompts or model replies in logs or the database. Keep user prompts out of error messages; handle empty/error responses with a safe retryable UI state.
 
 ## Screens and navigation
 
@@ -37,7 +45,8 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 
 - Today — local date header, week strip, completion progress, scheduled checklist, mood, water, journal note, plus quick water action.
 - History — month calendar, period selector, recent entries, day detail.
-- Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks.
+- Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks, and an entry point to the optional AI Coach.
+- Coach — user-initiated, session-only chat for routine support; summarizes recent tracker signals without including journal-note text.
 - Settings — profile, per-habit weekday schedule, account reminder time/days, Android widget quick-start, light/dark/system appearance, portable JSON export, sign out.
 - Login gate — updated branded sign-in screen.
 - Android widget — shows a daily completion snapshot; Today has the in-app `+1 glass` quick action. Snapshot refreshes when Today loads or its data changes; widget taps are not implemented.

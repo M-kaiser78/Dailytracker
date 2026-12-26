@@ -162,5 +162,8 @@ describe("tracker API access control", () => {
       code: "UNAUTHORIZED",
     });
     await expect(caller.tracker.stats()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(
+      caller.tracker.coachChat({ consent: true, messages: [{ role: "user", content: "Help me plan" }] }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

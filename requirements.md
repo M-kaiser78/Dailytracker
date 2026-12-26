@@ -25,12 +25,13 @@ Daily Tracker is an account-backed daily habit and reflection app. User logs and
 
 11. **History** — Preserve month calendar and day detail; expand recent entries so users can inspect a longer period and filter the history window.
 12. **Insights** — Compare 7-, 30-, and 90-day periods; show completion, mood and water trends; include recent-versus-previous-period comparisons and scheduled habit streaks. Avoid implying a trend where data is absent.
+13. **AI Coach** — Add an optional, user-initiated Daytrack Coach for supportive routine ideas, reflections, and realistic next steps based on the signed-in user's recent seven-day habit, mood, and water summary. Before the first request, explain that the message and compact summary are sent to Manus AI and that responses use the project's AI allowance (and potentially paid Webdev balance). Exclude journal-note text, never call in the background, and do not persist chat history in Daytrack; keep it only for the current screen session. The coach is not medical or mental-health advice.
 
 ## Visual and interaction design
 
-13. **Full UI refresh** — Restyle every app screen and shared component in an iOS-inspired liquid-glass design adapted to Android: clear large titles, softly blurred and tinted grouped surfaces, subtle reflective edges, restrained blue accent, quiet ambient backgrounds, readable system typography, compact icon-led controls, and a floating translucent liquid tab bar. Retain Android status/navigation areas, Android back behavior, native permission dialogs, and touch-target/accessibility conventions rather than imitating iOS system chrome. Where native blur is unavailable or too costly, use a translucent, high-contrast fallback without obscuring content.
-14. **Light/dark appearance** — Keep both system-aware light and dark themes, with adequate contrast and the same information hierarchy.
-15. **Motion and feedback** — Use subtle, brief transitions and haptics for important actions; never depend on motion to communicate state.
+14. **Full UI refresh** — Restyle every app screen and shared component in an iOS-inspired liquid-glass design adapted to Android: clear large titles, softly blurred and tinted grouped surfaces, subtle reflective edges, restrained blue accent, quiet ambient backgrounds, readable system typography, compact icon-led controls, and a floating translucent liquid tab bar. Retain Android status/navigation areas, Android back behavior, native permission dialogs, and touch-target/accessibility conventions rather than imitating iOS system chrome. Where native blur is unavailable or too costly, use a translucent, high-contrast fallback without obscuring content.
+15. **Light/dark appearance** — Keep both system-aware light and dark themes, with adequate contrast and the same information hierarchy.
+16. **Motion and feedback** — Use subtle, brief transitions and haptics for important actions; never depend on motion to communicate state.
 
 ## Out of scope
 
