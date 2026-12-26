@@ -1,14 +1,15 @@
+/** Morning Ledger palette: warm paper, ink-navy pen, one coral accent for "done". */
 /** @type {const} */
 const themeColors = {
-  primary: { light: '#0a7ea4', dark: '#0a7ea4' },
-  background: { light: '#ffffff', dark: '#151718' },
-  surface: { light: '#f5f5f5', dark: '#1e2022' },
-  foreground: { light: '#11181C', dark: '#ECEDEE' },
-  muted: { light: '#687076', dark: '#9BA1A6' },
-  border: { light: '#E5E7EB', dark: '#334155' },
-  success: { light: '#22C55E', dark: '#4ADE80' },
-  warning: { light: '#F59E0B', dark: '#FBBF24' },
-  error: { light: '#EF4444', dark: '#F87171' },
+  primary: { light: '#E8604C', dark: '#F07A66' },
+  background: { light: '#F6F1E7', dark: '#14182B' },
+  surface: { light: '#FFFDF8', dark: '#1E2338' },
+  foreground: { light: '#1F2740', dark: '#EDE7DA' },
+  muted: { light: '#7A7466', dark: '#9C9889' },
+  border: { light: '#E3D9C6', dark: '#2E3450' },
+  success: { light: '#4F8A5B', dark: '#7CC08B' },
+  warning: { light: '#C98A2B', dark: '#E3B15B' },
+  error: { light: '#B4432F', dark: '#F0836E' },
 };
 
 module.exports = { themeColors };

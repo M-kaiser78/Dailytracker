@@ -114,10 +114,18 @@ export async function getMe(): Promise<{
   lastSignedIn: string;
 } | null> {
   try {
-    const result = await apiCall<{ user: any }>("/api/auth/me");
+    const baseUrl = getApiBaseUrl();
+    const response = await fetch(`${baseUrl}/api/auth/me`, { credentials: "include" });
+    // 401 is the normal signed-out state, not an error.
+    if (response.status === 401) return null;
+    if (!response.ok) {
+      console.warn("[API] getMe failed");
+      return null;
+    }
+    const result = (await response.json()) as { user: any };
     return result.user || null;
   } catch {
-    console.error("[API] getMe failed");
+    console.warn("[API] getMe failed");
     return null;
   }
 }

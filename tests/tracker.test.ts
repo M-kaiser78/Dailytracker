@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+
+import { appRouter } from "../server/routers";
+import type { TrpcContext } from "../server/_core/context";
+import {
+  addDays,
+  diffDays,
+  isValidDateKey,
+  rangeKeys,
+  relativeDayLabel,
+  startOfWeek,
+  toDateKey,
+  weekDays,
+} from "../shared/date";
+import {
+  averageCompletion,
+  averageMood,
+  completionRate,
+  computeStreak,
+  waterProgress,
+  type DaySummary,
+} from "../shared/tracker";
+
+const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
+
+describe("computeStreak", () => {
+  it("counts a run ending today", () => {
+    expect(computeStreak([day(24), day(25), day(26)], day(26))).toEqual({ current: 3, best: 3 });
+  });
+
+  it("keeps yesterday's streak alive when today isn't checked yet", () => {
+    expect(computeStreak([day(23), day(24), day(25)], day(26))).toEqual({ current: 3, best: 3 });
+  });
+
+  it("breaks the current streak after a missed day but keeps the best", () => {
+    expect(computeStreak([day(20), day(21), day(22), day(24), day(25)], day(26))).toEqual({
+      current: 2,
+      best: 3,
+    });
+  });
+
+  it("returns zero when the last check was two or more days ago", () => {
+    expect(computeStreak([day(1), day(2), day(24)], day(26))).toEqual({ current: 0, best: 2 });
+  });
+
+  it("handles empty history and month boundaries", () => {
+    expect(computeStreak([], day(26))).toEqual({ current: 0, best: 0 });
+    expect(computeStreak(["2026-11-30", "2026-12-01", "2026-12-02"], "2026-12-02")).toEqual({
+      current: 3,
+      best: 3,
+    });
+  });
+
+  it("dedupes repeated dates", () => {
+    expect(computeStreak([day(25), day(25), day(26)], day(26))).toEqual({ current: 2, best: 2 });
+  });
+});
+
+describe("progress helpers", () => {
+  it("clamps completion and water progress", () => {
+    expect(completionRate(3, 4)).toBe(0.75);
+    expect(completionRate(5, 0)).toBe(0);
+    expect(waterProgress(16, 8)).toBe(1);
+    expect(waterProgress(-1, 8)).toBe(0);
+  });
+
+  it("averages only days that have habits or moods", () => {
+    const days: DaySummary[] = [
+      { date: day(24), done: 2, total: 4, mood: 4, moodLabel: null, water: 4, note: null },
+      { date: day(25), done: 4, total: 4, mood: 2, moodLabel: null, water: 6, note: null },
+      { date: day(26), done: 0, total: 0, mood: null, moodLabel: null, water: 0, note: null },
+    ];
+    expect(averageCompletion(days)).toBeCloseTo(0.75);
+    expect(averageMood(days)).toBe(3);
+    expect(averageMood([days[2]])).toBeNull();
+  });
+});
+
+describe("date keys", () => {
+  it("adds days across months and years", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+    expect(diffDays("2026-12-01", "2026-12-26")).toBe(25);
+  });
+
+  it("builds inclusive ranges and weeks from Monday", () => {
+    expect(rangeKeys("2026-12-24", "2026-12-26")).toEqual(["2026-12-24", "2026-12-25", "2026-12-26"]);
+    // 2026-12-26 is a Saturday; its week starts Monday 21st.
+    expect(startOfWeek("2026-12-26")).toBe("2026-12-21");
+    expect(weekDays("2026-12-26")).toHaveLength(7);
+    expect(weekDays("2026-12-27")[0]).toBe("2026-12-21"); // Sunday belongs to the previous Monday
+  });
+
+  it("validates and labels keys", () => {
+    expect(isValidDateKey("2026-12-26")).toBe(true);
+    expect(isValidDateKey("2026-13-40")).toBe(false);
+    expect(isValidDateKey("today")).toBe(false);
+    expect(relativeDayLabel("2026-12-26", "2026-12-26")).toBe("Today");
+    expect(relativeDayLabel("2026-12-25", "2026-12-26")).toBe("Yesterday");
+    expect(toDateKey(new Date(2026, 0, 5))).toBe("2026-01-05");
+  });
+});
+
+describe("tracker API access control", () => {
+  const anonymousCtx: TrpcContext = {
+    user: null,
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: () => undefined } as unknown as TrpcContext["res"],
+  };
+
+  it("rejects day reads without a signed-in user", async () => {
+    const caller = appRouter.createCaller(anonymousCtx);
+    await expect(caller.tracker.day({ date: "2026-12-26" })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(caller.tracker.toggleHabit({ habitId: 1, date: "2026-12-26" })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(caller.tracker.stats()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+});
