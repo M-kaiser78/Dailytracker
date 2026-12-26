@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect } from "react";
 
 import { useSelectedDate } from "@/context/selected-date";
 import { ScreenContainer } from "@/components/screen-container";
@@ -38,6 +39,12 @@ export default function TodayScreen() {
   const weekSummary = new Map(range.data?.map((d) => [d.date, { done: d.done, total: d.total }]));
 
   const data = day.data;
+  useEffect(() => {
+    if (!data || date !== today || Platform.OS !== "android") return;
+    void import("@/widgets/daytrack-widget").then(({ default: widget }) => {
+      widget.updateSnapshot({ done: data.habits.filter((habit) => habit.done).length, total: data.habits.length, water: data.log.water, date: "Today" });
+    });
+  }, [data, date, today]);
   const habits = data?.habits ?? [];
   const doneCount = habits.filter((h) => h.done).length;
   const total = habits.length;
@@ -163,7 +170,7 @@ export default function TodayScreen() {
         ) : null}
 
         <View style={{ height: 30 }} />
-        <SectionLabel label="Water" />
+        <SectionLabel label="Water" trailing={data ? <Pressable accessibilityRole="button" accessibilityLabel="Add one glass of water" disabled={data.log.water >= 30} onPress={() => setWater.mutate({ date, water: data.log.water + 1 })}><Text style={{ color: p.primary, fontSize: 13, fontWeight: "600" }}>+ 1 glass</Text></Pressable> : null} />
         {data ? (
           <LedgerCard marginRule>
             <View style={{ paddingLeft: 12 }}>

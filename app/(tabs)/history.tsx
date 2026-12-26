@@ -27,11 +27,12 @@ export default function HistoryScreen() {
   const { date: browseDate, today, setDate } = useSelectedDate();
   const todayParsed = parseDateKey(today);
   const [cursor, setCursor] = useState({ year: todayParsed.getFullYear(), month: todayParsed.getMonth() });
+  const [recentDays, setRecentDays] = useState<7 | 30 | 90>(30);
 
   const monthStart = toDateKey(new Date(cursor.year, cursor.month, 1));
   const monthEnd = toDateKey(new Date(cursor.year, cursor.month + 1, 0));
   const month = trpc.tracker.range.useQuery({ from: monthStart, to: monthEnd });
-  const recent = trpc.tracker.range.useQuery({ from: addDays(today, -13), to: today });
+  const recent = trpc.tracker.range.useQuery({ from: addDays(today, 1 - recentDays), to: today });
 
   const byDate = useMemo(() => new Map(month.data?.map((d) => [d.date, d])), [month.data]);
   const cells = useMemo(() => buildCells(monthStart, monthEnd), [monthStart, monthEnd]);
@@ -60,7 +61,7 @@ export default function HistoryScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Wordmark />
         <Text style={[styles.title, { color: p.foreground, fontFamily: p.display.regular }]}>History</Text>
-        <Text style={[styles.subtitle, { color: p.muted }]}>Every day you’ve written down.</Text>
+        <Text style={[styles.subtitle, { color: p.muted }]}>Your calendar and recent check-ins.</Text>
 
         <View style={{ height: 24 }} />
         <LedgerCard>
@@ -134,11 +135,12 @@ export default function HistoryScreen() {
 
         <View style={{ height: 32 }} />
         <SectionLabel label="Recent entries" />
+        <View style={styles.recentPicker}>{([7, 30, 90] as const).map((days) => <Pressable key={days} onPress={() => setRecentDays(days)} style={[styles.periodOption, { backgroundColor: recentDays === days ? p.primary : p.surface, borderColor: p.border }]}><Text style={{ color: recentDays === days ? "#FFFFFF" : p.foreground, fontSize: 13, fontWeight: "600" }}>{days} days</Text></Pressable>)}</View>
         {recent.isLoading ? (
           <ActivityIndicator style={{ marginVertical: 24 }} color={p.primary} />
         ) : entries.length === 0 ? (
           <Text style={[styles.empty, { color: p.muted, fontFamily: p.display.italic }]}>
-            Nothing written yet in the last two weeks. The first page is waiting.
+            Nothing written yet in the last {recentDays} days.
           </Text>
         ) : (
           <View>
@@ -262,6 +264,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, width: "100%", maxWidth: 560, alignSelf: "center" },
   title: { fontSize: 38, letterSpacing: -0.8, marginTop: 22 },
   subtitle: { fontSize: 15, marginTop: 2 },
+  recentPicker: { flexDirection: "row", gap: 8, marginBottom: 12 },
+  periodOption: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
   calHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   calTitle: { fontSize: 18 },
   weekRow: { flexDirection: "row" },

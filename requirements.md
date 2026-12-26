@@ -1,16 +1,39 @@
 # Daily Tracker — Requirements
 
-A mobile daily tracker where users log their day in one place. Data is saved per user account (Manus sign-in) and persists across devices.
+Daily Tracker is an account-backed daily habit and reflection app. User logs and routine preferences follow the signed-in account across devices; phone-specific reminders and launcher widgets are rendered locally on each Android device. Version 2 is designed for Android with an iPhone-inspired visual language while respecting Android navigation, system prompts, and accessibility.
 
-1. **User accounts** — sign-in required; daily logs are stored per signed-in user.
-2. **Today screen** — shows the current date with quick access to all daily logging.
-3. **Habit and task checklist** — items can be toggled complete, added (custom), renamed and removed for today and any browsed day.
-4. **Mood check-in** — pick a mood level (1–5) with an optional short label.
-5. **Water intake** — tap to add/remove glasses, daily goal (8) progress bar.
-6. **Daily notes** — short journal entry per day.
-7. **Streaks** — current and best streak per habit.
-8. **History view** — past days with completed habits, mood, water and notes.
-9. **Calendar / week strip** — browse and navigate between days.
-10. **Summary stats** — weekly completion rate, mood trends, water average.
+## Account and daily logging
 
-Out of scope (not selected): scheduled reminder notifications.
+1. **Accounts** — Manus sign-in remains required. Daily logs, habits, habit schedules, and reminder preferences are scoped to the signed-in account and persist across devices.
+2. **Today** — Show the selected local calendar day, week strip, completion progress, habit checklist, mood, water, and notes. Preserve browsing of past days and one-thumb actions.
+3. **Habits and tasks** — Users can add, rename, archive, and check items. A habit has a recurring weekly schedule; all seven days are selected by default. Day schedules guide planning and streak counts, but users may still log completion on an unscheduled day. Archived items remain visible in relevant history.
+4. **Mood, water, and notes** — Preserve the 1–5 mood scale and optional label, water increments and the existing daily goal, plus a per-day journal note.
+5. **Streaks** — Calculate current/best streaks over scheduled occurrences, skipping non-scheduled days. An unchecked scheduled day breaks the run; an unchecked current day does not prematurely erase a streak.
+
+## Reminders and routines
+
+6. **Local reminder** — A user can enable one recurring daily check-in reminder, choose a local time, and choose its weekdays. Preferences sync with the account, then each device schedules its own local Android notification after notification permission is granted. No server heartbeat or push-notification service is required. Respect Android notification permission and system delivery restrictions; show the reminder state clearly when permission is denied.
+7. **Weekly routine** — Each habit can be assigned any combination of weekdays. Routine settings are account-backed and visible in Settings; scheduled completion behavior is consistent across Today, history, streaks, and analytics.
+
+## Widgets, quick actions, and data portability
+
+8. **Android home-screen widget** — Provide a compact widget showing today's completion progress. It is implemented with Expo SDK 58's Android widget support and therefore requires an Android development/native build; Expo Go cannot load the widget module. Widget data is a read-only snapshot refreshed by the signed-in app, not a live server query from the isolated widget runtime. Android widget tap actions are not implemented.
+9. **Quick actions** — Provide an in-app one-tap action for a small daily update (such as adding a glass of water), saved through the authenticated API. The action remains available when the home-screen widget is absent.
+10. **Export / backup** — Users can export a portable JSON backup containing their habits (including archived items and schedules), day logs, habit completion history, and reminder preferences. Share it with Android's system share sheet or download it on web. Export is read-only; importing/restoring or overwriting account data is not part of this request.
+
+## History and analytics
+
+11. **History** — Preserve month calendar and day detail; expand recent entries so users can inspect a longer period and filter the history window.
+12. **Insights** — Compare 7-, 30-, and 90-day periods; show completion, mood and water trends; include recent-versus-previous-period comparisons and scheduled habit streaks. Avoid implying a trend where data is absent.
+
+## Visual and interaction design
+
+13. **Full UI refresh** — Restyle every app screen and shared component in an iOS-inspired design adapted to Android: clear large titles, grouped rounded surfaces, restrained blue accent, quiet neutral backgrounds, readable system typography, compact icon-led controls, and a soft translucent-style bottom navigation treatment. Retain Android status/navigation areas, Android back behavior, native permission dialogs, and touch-target/accessibility conventions rather than imitating iOS system chrome.
+14. **Light/dark appearance** — Keep both system-aware light and dark themes, with adequate contrast and the same information hierarchy.
+15. **Motion and feedback** — Use subtle, brief transitions and haptics for important actions; never depend on motion to communicate state.
+
+## Out of scope
+
+- Remote/server-scheduled reminders or push notifications.
+- Restoring/importing a backup over existing account data.
+- iOS home-screen widgets or Live Activities.

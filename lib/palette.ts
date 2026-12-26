@@ -1,23 +1,16 @@
 import { Fonts } from "@/constants/theme";
 import { useColors } from "@/hooks/use-colors";
 
+const systemFont = Fonts.sans ?? "sans-serif";
 export const DISPLAY = {
-  regular: "Fraunces_400Regular",
-  medium: "Fraunces_500Medium",
-  semibold: "Fraunces_600SemiBold",
-  bold: "Fraunces_700Bold",
-  italic: "Fraunces_400Regular_Italic",
+  regular: systemFont,
+  medium: systemFont,
+  semibold: systemFont,
+  bold: systemFont,
+  italic: systemFont,
 } as const;
+export const FONT_FAMILY = { ...DISPLAY };
 
-export const FONT_FAMILY = {
-  regular: "Fraunces_400Regular",
-  medium: "Fraunces_500Medium",
-  semibold: "Fraunces_600SemiBold",
-  bold: "Fraunces_700Bold",
-  italic: "Fraunces_400Regular_Italic",
-};
-
-/** Accent tints that are not part of the base token set. */
 export function usePalette() {
   const colors = useColors();
   return {

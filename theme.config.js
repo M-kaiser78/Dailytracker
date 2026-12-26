@@ -1,15 +1,15 @@
-/** Morning Ledger palette: warm paper, ink-navy pen, one coral accent for "done". */
+/** iOS-inspired surfaces and system colors, tuned for Android contrast. */
 /** @type {const} */
 const themeColors = {
-  primary: { light: '#E8604C', dark: '#F07A66' },
-  background: { light: '#F6F1E7', dark: '#14182B' },
-  surface: { light: '#FFFDF8', dark: '#1E2338' },
-  foreground: { light: '#1F2740', dark: '#EDE7DA' },
-  muted: { light: '#7A7466', dark: '#9C9889' },
-  border: { light: '#E3D9C6', dark: '#2E3450' },
-  success: { light: '#4F8A5B', dark: '#7CC08B' },
-  warning: { light: '#C98A2B', dark: '#E3B15B' },
-  error: { light: '#B4432F', dark: '#F0836E' },
+  primary: { light: '#007AFF', dark: '#0A84FF' },
+  background: { light: '#F2F2F7', dark: '#101114' },
+  surface: { light: '#FFFFFF', dark: '#1C1C1E' },
+  foreground: { light: '#1C1C1E', dark: '#F5F5F7' },
+  muted: { light: '#6E6E73', dark: '#A1A1A6' },
+  border: { light: '#D9D9DE', dark: '#3A3A3C' },
+  success: { light: '#248A3D', dark: '#30D158' },
+  warning: { light: '#C77700', dark: '#FF9F0A' },
+  error: { light: '#D70015', dark: '#FF453A' },
 };
 
 module.exports = { themeColors };

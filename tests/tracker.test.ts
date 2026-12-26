@@ -17,6 +17,8 @@ import {
   averageMood,
   completionRate,
   computeStreak,
+  computeScheduledStreak,
+  parseWeekdays,
   waterProgress,
   type DaySummary,
 } from "../shared/tracker";
@@ -53,6 +55,18 @@ describe("computeStreak", () => {
 
   it("dedupes repeated dates", () => {
     expect(computeStreak([day(25), day(25), day(26)], day(26))).toEqual({ current: 2, best: 2 });
+  });
+});
+
+describe("scheduled routines", () => {
+  it("counts consecutive scheduled occurrences across unscheduled days", () => {
+    expect(computeScheduledStreak(["2026-12-21", "2026-12-23", "2026-12-25"], "2026-12-26", [1, 3, 5])).toEqual({ current: 3, best: 3 });
+    expect(computeScheduledStreak(["2026-12-21", "2026-12-25"], "2026-12-26", [1, 3, 5])).toEqual({ current: 1, best: 1 });
+  });
+
+  it("parses weekday strings and defaults malformed schedules to all days", () => {
+    expect(parseWeekdays("1,3,5")).toEqual([1, 3, 5]);
+    expect(parseWeekdays("bad")).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 });
 

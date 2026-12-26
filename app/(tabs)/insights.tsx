@@ -1,5 +1,6 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { HDivider, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
@@ -18,7 +19,8 @@ import {
 
 export default function InsightsScreen() {
   const p = usePalette();
-  const stats = trpc.tracker.stats.useQuery();
+  const [period, setPeriod] = useState<7 | 30 | 90>(7);
+  const stats = trpc.tracker.stats.useQuery({ days: period });
 
   if (stats.isLoading || !stats.data) {
     return (
@@ -34,30 +36,34 @@ export default function InsightsScreen() {
 
   const all = stats.data.days;
   const week = all.slice(-7);
-  const weekRate = averageCompletion(week);
+  const periodRate = averageCompletion(all);
   const moodAvg = averageMood(all);
   const waterAvg = averageWater(week);
   const maxStreak = stats.data.habitStreaks.reduce((m, h) => Math.max(m, h.streak.best), 0);
   const moodLabel = moodAvg === null ? null : MOOD_OPTIONS[Math.round(moodAvg) - 1];
-  const bestDay = [...week].sort((a, b) => b.done / Math.max(b.total, 1) - a.done / Math.max(a.total, 1))[0];
+  const bestDay = [...all].sort((a, b) => b.done / Math.max(b.total, 1) - a.done / Math.max(a.total, 1))[0];
 
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content}>
         <Wordmark />
         <Text style={[styles.title, { color: p.foreground, fontFamily: p.display.regular }]}>Insights</Text>
-        <Text style={[styles.subtitle, { color: p.muted }]}>The last two weeks, read at a glance.</Text>
+        <Text style={[styles.subtitle, { color: p.muted }]}>Patterns across your scheduled routines.</Text>
+
+        <View style={styles.periodPicker}>
+          {([7, 30, 90] as const).map((days) => <Pressable key={days} onPress={() => setPeriod(days)} style={[styles.periodOption, { backgroundColor: period === days ? p.primary : p.surface, borderColor: p.border }]}><Text style={{ color: period === days ? "#FFFFFF" : p.foreground, fontSize: 13, fontWeight: "600" }}>{days} days</Text></Pressable>)}
+        </View>
 
         <View style={{ height: 24 }} />
         <LedgerCard marginRule>
           <View style={[styles.summaryRow, { paddingLeft: 12 }]}>
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={[styles.cardKicker, { color: p.muted }]}>THIS WEEK</Text>
+              <Text style={[styles.cardKicker, { color: p.muted }]}>{`LAST ${period} DAYS`}</Text>
               <Text style={[styles.bigNumber, { color: p.foreground, fontFamily: p.display.regular }]}>
-                {Math.round(weekRate * 100)}%
+                {Math.round(periodRate * 100)}%
               </Text>
               <Text style={{ color: p.muted, fontSize: 14 }}>
-                of your habits checked over the last seven days.
+                of scheduled habit occurrences completed.
               </Text>
               {bestDay && bestDay.done > 0 ? (
                 <Text style={{ color: p.primary, fontSize: 13, marginTop: 4, fontFamily: p.display.italic }}>
@@ -67,7 +73,7 @@ export default function InsightsScreen() {
                 <Text style={{ color: p.muted, fontSize: 13, marginTop: 4 }}>Tick your first box to begin.</Text>
               )}
             </View>
-            <ProgressRing progress={weekRate} size={92} stroke={8} label={`${Math.round(weekRate * 100)}`} />
+            <ProgressRing progress={periodRate} size={92} stroke={8} label={`${Math.round(periodRate * 100)}`} />
           </View>
         </LedgerCard>
 
@@ -173,6 +179,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 48, width: "100%", maxWidth: 560, alignSelf: "center" },
   title: { fontSize: 38, letterSpacing: -0.8, marginTop: 22 },
   subtitle: { fontSize: 15, marginTop: 2 },
+  periodPicker: { flexDirection: "row", gap: 8, marginTop: 18 },
+  periodOption: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
   summaryRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   cardKicker: { fontSize: 11, fontWeight: "600", letterSpacing: 1.4 },
   bigNumber: { fontSize: 52, lineHeight: 58, letterSpacing: -1 },

@@ -2,14 +2,15 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 
-import { dayLogs, habitChecks, habits, type DayLog, type Habit } from "../drizzle/schema";
-import { addDays, isValidDateKey, rangeKeys, todayKey } from "../shared/date";
+import { dayLogs, habitChecks, habits, users, type DayLog, type Habit } from "../drizzle/schema";
+import { addDays, isValidDateKey, parseDateKey, rangeKeys, todayKey } from "../shared/date";
 import {
   DEFAULT_HABITS,
   MOOD_MAX,
   MOOD_SCALE,
   WATER_GOAL,
-  computeStreak,
+  computeScheduledStreak,
+  parseWeekdays,
   type DaySummary,
 } from "../shared/tracker";
 import { getDb } from "./db";
@@ -99,7 +100,8 @@ async function patchLog(userId: number, date: string, patch: Partial<Pick<DayLog
     .then((rows) => rows[0]);
 }
 
-async function streaksFor(userId: number, habitIds: number[], today: string) {
+async function streaksFor(userId: number, habitRows: Pick<Habit, "id" | "weekdays">[], today: string) {
+  const habitIds = habitRows.map((habit) => habit.id);
   if (habitIds.length === 0) return new Map<number, { current: number; best: number }>();
   const db = await requireDb();
   const checks = await db
@@ -114,7 +116,9 @@ async function streaksFor(userId: number, habitIds: number[], today: string) {
     byHabit.set(check.habitId, list);
   }
   const result = new Map<number, { current: number; best: number }>();
-  for (const id of habitIds) result.set(id, computeStreak(byHabit.get(id) ?? [], today));
+  for (const habit of habitRows) {
+    result.set(habit.id, computeScheduledStreak(byHabit.get(habit.id) ?? [], today, parseWeekdays(habit.weekdays)));
+  }
   return result;
 }
 
@@ -150,13 +154,15 @@ export const trackerRouter = router({
       visible = [...active, ...archived];
     }
 
-    const streaks = await streaksFor(userId, visible.map((h) => h.id), todayKey());
+    const streaks = await streaksFor(userId, visible, todayKey());
 
     return {
       habits: visible.map((h) => ({
         id: h.id,
         name: h.name,
         archived: h.archived,
+        weekdays: parseWeekdays(h.weekdays),
+        scheduled: parseWeekdays(h.weekdays).includes(parseDateKey(input.date).getDay()),
         done: doneIds.has(h.id),
         streak: streaks.get(h.id) ?? { current: 0, best: 0 },
       })),
@@ -180,13 +186,14 @@ export const trackerRouter = router({
       return summarize(ctx.user.id, span);
     }),
 
-  stats: protectedProcedure.query(async ({ ctx }) => {
+  stats: protectedProcedure.input(z.object({ days: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional() }).optional()).query(async ({ ctx, input }) => {
     const today = todayKey();
-    const from = addDays(today, -13); // last 14 days including today
+    const days = input?.days ?? 30;
+    const from = addDays(today, 1 - days);
     const summaries = await summarize(ctx.user.id, rangeKeys(from, today));
 
     const active = await listActiveHabits(ctx.user.id);
-    const streaks = await streaksFor(ctx.user.id, active.map((h) => h.id), today);
+    const streaks = await streaksFor(ctx.user.id, active, today);
     return {
       days: summaries,
       habitStreaks: active.map((h) => ({
@@ -195,6 +202,44 @@ export const trackerRouter = router({
         streak: streaks.get(h.id) ?? { current: 0, best: 0 },
       })),
     };
+  }),
+
+  preferences: protectedProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const [user] = await db.select({ reminderEnabled: users.reminderEnabled, reminderTime: users.reminderTime, reminderWeekdays: users.reminderWeekdays }).from(users).where(eq(users.id, ctx.user.id)).limit(1);
+    return { enabled: user?.reminderEnabled ?? false, time: user?.reminderTime ?? "20:00", weekdays: parseWeekdays(user?.reminderWeekdays ?? "0,1,2,3,4,5,6") };
+  }),
+
+  setPreferences: protectedProcedure.input(z.object({ enabled: z.boolean(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7) })).mutation(async ({ ctx, input }) => {
+    const db = await requireDb();
+    await db.update(users).set({ reminderEnabled: input.enabled, reminderTime: input.time, reminderWeekdays: [...new Set(input.weekdays)].sort().join(",") }).where(eq(users.id, ctx.user.id));
+    return { ok: true } as const;
+  }),
+
+  exportData: protectedProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const userId = ctx.user.id;
+    const [userRows, allHabits, logs, checks] = await Promise.all([
+      db.select({ name: users.name, email: users.email, reminderEnabled: users.reminderEnabled, reminderTime: users.reminderTime, reminderWeekdays: users.reminderWeekdays }).from(users).where(eq(users.id, userId)).limit(1),
+      db.select().from(habits).where(eq(habits.userId, userId)).orderBy(asc(habits.sortOrder), asc(habits.id)),
+      db.select().from(dayLogs).where(eq(dayLogs.userId, userId)).orderBy(asc(dayLogs.date)),
+      db.select().from(habitChecks).where(eq(habitChecks.userId, userId)).orderBy(asc(habitChecks.date)),
+    ]);
+    const user = userRows[0];
+    return { format: "daytrack-backup", version: 1, exportedAt: new Date().toISOString(),
+      profile: user ? { name: user.name, email: user.email } : null,
+      reminderPreferences: user ? { enabled: user.reminderEnabled, time: user.reminderTime, weekdays: parseWeekdays(user.reminderWeekdays) } : null,
+      habits: allHabits.map(({ id, name, weekdays, archived, sortOrder, createdAt }) => ({ id, name, weekdays: parseWeekdays(weekdays), archived, sortOrder, createdAt })),
+      dayLogs: logs.map(({ date, mood, moodLabel, water, note }) => ({ date, mood, moodLabel, water, note })),
+      habitChecks: checks.map(({ habitId, date }) => ({ habitId, date })),
+    };
+  }),
+
+  setHabitSchedule: protectedProcedure.input(z.object({ habitId: z.number().int(), weekdays: z.array(z.number().int().min(0).max(6)).min(1).max(7) })).mutation(async ({ ctx, input }) => {
+    const habit = await getOwnedHabit(ctx.user.id, input.habitId);
+    const db = await requireDb();
+    await db.update(habits).set({ weekdays: [...new Set(input.weekdays)].sort().join(",") }).where(eq(habits.id, habit.id));
+    return { ok: true } as const;
   }),
 
   addHabit: protectedProcedure.input(z.object({ name: habitName })).mutation(async ({ ctx, input }) => {
@@ -301,15 +346,23 @@ async function summarize(userId: number, dates: string[]): Promise<DaySummary[]>
 
   const logByDate = new Map(logs.map((log) => [log.date, log]));
   const doneByDate = new Map<string, number>();
-  for (const check of checks) doneByDate.set(check.date, (doneByDate.get(check.date) ?? 0) + 1);
+  const habitById = new Map(active.map((habit) => [habit.id, habit]));
+  for (const check of checks) {
+    const habit = habitById.get(check.habitId);
+    if (habit && parseWeekdays(habit.weekdays).includes(parseDateKey(check.date).getDay())) {
+      doneByDate.set(check.date, (doneByDate.get(check.date) ?? 0) + 1);
+    }
+  }
 
   return dates.map((date) => {
     const log = logByDate.get(date);
-    const done = Math.min(doneByDate.get(date) ?? 0, activeIds.length);
+    const weekday = parseDateKey(date).getDay();
+    const scheduledTotal = active.filter((habit) => parseWeekdays(habit.weekdays).includes(weekday)).length;
+    const done = Math.min(doneByDate.get(date) ?? 0, scheduledTotal);
     return {
       date,
       done,
-      total: activeIds.length,
+      total: scheduledTotal,
       mood: log?.mood ?? null,
       moodLabel: log?.moodLabel ?? null,
       water: log?.water ?? 0,

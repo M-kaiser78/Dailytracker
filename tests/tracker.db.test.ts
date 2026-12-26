@@ -26,6 +26,9 @@ function userCtx(id: number, openId: string): TrpcContext {
       createdAt: new Date(),
       updatedAt: new Date(),
       lastSignedIn: new Date(),
+      reminderEnabled: false,
+      reminderTime: "20:00",
+      reminderWeekdays: "0,1,2,3,4,5,6",
     },
     req: { protocol: "https", headers: {} } as TrpcContext["req"],
     res: { clearCookie: () => undefined } as unknown as TrpcContext["res"],
@@ -93,8 +96,24 @@ maybe("tracker API against the database", () => {
     expect(todayRow.note).toBe("A good day.");
 
     const stats = await caller.tracker.stats();
-    expect(stats.days).toHaveLength(14);
+    expect(stats.days).toHaveLength(30);
     expect(stats.habitStreaks.length).toBeGreaterThan(0);
+  });
+
+  it("persists a routine schedule and exports only the caller’s tracker records", async () => {
+    const seeded = await caller.tracker.day({ date: today });
+    const first = seeded.habits[0]!;
+    const todayWeekday = new Date(`${today}T12:00:00`).getDay();
+    await caller.tracker.setHabitSchedule({ habitId: first.id, weekdays: [todayWeekday] });
+    const scheduled = await caller.tracker.day({ date: today });
+    expect(scheduled.habits.find((habit) => habit.id === first.id)).toMatchObject({ weekdays: [todayWeekday], scheduled: true });
+
+    const backup = await caller.tracker.exportData();
+    expect(backup.format).toBe("daytrack-backup");
+    expect(backup.habits.find((habit) => habit.id === first.id)?.weekdays).toEqual([todayWeekday]);
+    expect(backup.dayLogs.some((log) => log.date === today)).toBe(true);
+
+    await caller.tracker.setHabitSchedule({ habitId: first.id, weekdays: [0, 1, 2, 3, 4, 5, 6] });
   });
 
   it("adds, renames and removes habits while keeping past checks", async () => {

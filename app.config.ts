@@ -77,7 +77,7 @@ const config: ExpoConfig = {
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: "#F6F1E7",
+      backgroundColor: "#F3F4F6",
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -107,6 +107,31 @@ const config: ExpoConfig = {
   plugins: [
     "expo-asset",
     "expo-router",
+    "expo-image",
+    "expo-sharing",
+    "expo-notifications",
+    "expo-secure-store",
+    "expo-status-bar",
+    [
+      "expo-widgets",
+      {
+        enableAndroid: true,
+        widgets: [
+          {
+            name: "DaytrackWidget",
+            displayName: "Daytrack",
+            description: "Today's completion progress",
+            ios: null,
+            android: {
+              targetCellWidth: 4,
+              targetCellHeight: 2,
+              resizeMode: "horizontal",
+              initialLayout: "widgets/daytrack-widget.tsx",
+            },
+          },
+        ],
+      },
+    ],
     [
       "expo-audio",
       {
@@ -126,9 +151,9 @@ const config: ExpoConfig = {
         image: "./assets/images/splash-icon.png",
         imageWidth: 200,
         resizeMode: "contain",
-        backgroundColor: "#F6F1E7",
+        backgroundColor: "#F3F4F6",
         dark: {
-          backgroundColor: "#14182B",
+          backgroundColor: "#101318",
         },
       },
     ],

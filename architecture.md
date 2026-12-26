@@ -2,51 +2,61 @@
 
 ## Stack
 
-- Managed Mobile Dev: Expo Router + React Native + TypeScript + NativeWind (fixed starter).
-- Backend: Express + tRPC (`server/routers.ts`) on port 3000, Expo Metro/Web on 8081.
-- Database: managed MySQL via Drizzle (`drizzle/schema.ts`), migrations in `drizzle/`.
+- Managed Mobile Dev: Expo Router + React Native + TypeScript + NativeWind (fixed starter, Expo SDK 58).
+- Backend: Express + tRPC (`server/routers.ts`) on port 3000; Expo Metro/Web on 8081.
+- Database: managed MySQL via Drizzle (`drizzle/schema.ts`), additive migrations in `drizzle/`.
 - Auth: Manus OAuth (starter flow, `lib/_core/api.ts` `startOAuthLogin`, `hooks/use-auth.ts`).
-- Pure shared logic in `shared/` (date keys, streak math, stats) used by both server and client; tested with Vitest.
+- Pure shared date, recurrence, streak, export-shape and analytics logic in `shared/`, tested with Vitest.
+- Native extras: Expo local notifications for scheduled on-device reminders; Expo Widgets plus `@expo/ui` for an Android launcher widget. The widget runs in an isolated runtime and displays an app-refreshed, read-only snapshot; Android widget interaction is not implemented. The Today screen includes an in-app one-tap `+1 glass` action.
+- Export: a protected tRPC procedure returns the requesting account's complete data; Expo FileSystem creates a JSON file and Expo Sharing invokes the Android share sheet. Web uses a local download. No restore write path is implemented.
 
-## Data model (per user, all rows carry `userId`)
+## Data model and rules
 
-- `habits` — id, userId, name, sortOrder, archived, createdAt/updatedAt. Habits and tasks are one checklist concept; archiving keeps history.
-- `day_logs` — id, userId, date `YYYY-MM-DD` (unique with userId), mood 1–5 (nullable), moodLabel (nullable), water glasses int, note text (nullable).
-- `habit_checks` — id, userId, habitId, date (unique with habitId). Presence = done that day.
+All persisted user data is scoped by `userId`.
 
-Dates are local calendar keys computed on the client (`shared/date.ts`), so "today" follows the device timezone.
+- `habits` — existing id, userId, name, sortOrder, archived, timestamps; add `weekdays` as a comma-separated list of JavaScript weekdays (0 = Sunday through 6 = Saturday; default all seven). All-seven-days remains backward-compatible for existing habits.
+- `day_logs` — existing local `YYYY-MM-DD` key, mood 1–5, optional label, water count, note, unique per user/date.
+- `habit_checks` — existing presence row means completed on that local date.
+- `users` — add reminder enabled flag, local reminder time (`HH:mm`), and comma-separated reminder weekdays (0–6), defaulting to disabled and all days. The app syncs preferences, while each device owns the actual notification permission and schedule.
+- Dates are local calendar keys computed with `shared/date.ts`. Habit recurrence/streak math ignores unplanned weekdays; an uncompleted scheduled day breaks the streak. Completion may still be logged on an unplanned day.
+- Migrations are additive. Managed development and publication share MySQL; validate database writes and migrations through `manus-webdev-test`, never against shared production rows.
 
 ## API (tRPC, protected)
 
-- `tracker.day({ date })` → habits with done flag + current/best streak, day log.
-- `tracker.range({ from, to })` → per-day summary (done count, active habit count, mood, water, note) for history/stats.
-- `tracker.stats()` → last 14 days summaries plus streaks.
-- `tracker.addHabit / renameHabit / removeHabit` (archive) — default habits seeded on first fetch.
-- `tracker.toggleHabit({ habitId, date })`, `tracker.setMood`, `tracker.setWater`, `tracker.setNote`.
+- `tracker.day({ date })` → active habits with weekday schedules, done flag, schedule-aware streaks, and day log.
+- `tracker.range({ from, to })` → daily summaries for history and analytics.
+- `tracker.stats({ days: 7 | 30 | 90 })` → summaries for the selected period and schedule-aware habit streaks.
+- `tracker.addHabit / renameHabit / removeHabit / setHabitSchedule` — account-owned routine management; removal archives.
+- `tracker.toggleHabit({ habitId, date })`, `tracker.setMood`, `tracker.setWater`, `tracker.setNote` — existing per-day logging.
+- `tracker.preferences / setPreferences` — retrieve and update account reminder preferences; local notification scheduling remains in the device app.
+- `tracker.exportData` — read-only complete account export (habits, weekday schedules, day logs, checks, reminder preferences); no cross-account IDs or private auth/session data.
 
-## Screens (tabs)
+## Screens and navigation
 
-- Today — date header, week strip, progress ring, habit checklist with streaks, mood picker, water tracker with goal bar, notes.
-- History — month calendar with per-day dots, selected-day detail card, recent days list.
-- Insights — weekly completion rate, mood trend, water average, habit streaks.
-- Settings — profile, habit management (add/rename/archive), sign out.
-- Login gate — brand wordmark + sign in when not authenticated.
+Four bottom tabs remain: Today, History, Insights, and You/Settings. A `SelectedDateProvider` shares the browsed date.
 
-A `SelectedDateProvider` shares the browsed date between tabs.
+- Today — local date header, week strip, completion progress, scheduled checklist, mood, water, journal note, plus quick water action.
+- History — month calendar, period selector, recent entries, day detail.
+- Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks.
+- Settings — profile, per-habit weekday schedule, account reminder time/days, Android widget quick-start, light/dark/system appearance, portable JSON export, sign out.
+- Login gate — updated branded sign-in screen.
+- Android widget — shows a daily completion snapshot; Today has the in-app `+1 glass` quick action. Snapshot refreshes when Today loads or its data changes; widget taps are not implemented.
 
-## Design — Morning Ledger (selected)
+## Design — iOS-inspired, Android-native
 
-- **Design Movement**: Editorial stationery — mid-century ledger books and sunrise planners.
-- **Core Principles**: calm focus over gamification; one hand, one thumb, one column; paper warmth; generous whitespace.
-- **Color Philosophy**: warm off-white paper (#F6F1E7) as the page, ink-navy (#1F2740) as the pen, one coral (#E8604C) reserved for "done" and primary actions so completion feels like a mark in ink.
-- **Layout Paradigm**: a single ledger column; rules and margin lines instead of boxes; date as a large serif masthead; sections separated by hairline rules with small caps labels.
-- **Signature Elements**: the double left margin line (ledger red rule), coral hand-check circles, sunrise semicircle mark in the wordmark.
-- **Interaction Philosophy**: gentle tactile feedback (light haptics), check-ins animate like ink being drawn, never scolding.
-- **Animation**: 150–250 ms ease-out fades and scales for checks; progress ring animates value changes; no bounce excess.
-- **Typography System**: Fraunces (serif) for masthead, numbers, section titles; system sans for body and controls; small-caps-ish uppercase labels at 11–12 px with letter spacing.
-- **Brand Essence**: A calm morning check-in ledger for busy people who want to see their day add up. Focused, gentle, honest.
-- **Brand Voice**: Quiet, second person, short. Examples: "What got done today?", "Every glass counts."
-- **Wordmark & Logo**: lowercase "daytrack" in Fraunces with a coral sunrise semicircle over the "a".
-- **Signature Brand Color**: Ledger Coral #E8604C.
+- **Design Movement**: Modern iOS utility interface — clean hierarchy, grouped controls, refined typography, and quiet surfaces, adapted to Android's native navigation and affordances.
+- **Core Principles**: focused and glanceable; one-thumb reach; layered but calm; native system behavior wins over cosmetic imitation.
+- **Color Philosophy**: soft neutral gray canvas with white grouped cards and a restrained iOS-like blue action color; accessible ink contrast in light and dark modes.
+- **Layout Paradigm**: edge-to-edge scroll views, generous large titles, card-grouped settings, short section labels, and persistent bottom tabs.
+- **Signature Elements**: oversized page headings; small rounded icon wells; slim progress bars and state chips; one clear blue action per section.
+- **Interaction Philosophy**: direct, predictable controls with native Android permission prompts and back navigation; every control retains a readable label and generous touch target.
+- **Animation**: brief 150–220 ms opacity/scale feedback; no decorative bouncing or motion-dependent state.
+- **Typography System**: Android system sans family for both headings and body; strong size/weight hierarchy inspired by iOS, avoiding reliance on downloaded display fonts.
+- **Brand Essence**: A calm, modern daily companion that makes routines easy to see and finish. Clear, gentle, dependable.
+- **Brand Voice**: concise, supportive, plain-language prompts. Examples: “A little progress adds up.” and “Your day, at a glance.”
+- **Wordmark & Logo**: retain the recognizable Daytrack sunrise mark while aligning its wordmark with the simpler system-typography palette.
+- **Signature Brand Color**: Daytrack Blue (#0A84FF), with an Android-tuned contrast pairing in dark mode.
 
-Dark theme: deep ink-navy page (#14182B) with cream ink text, same coral accent.
+## Native preview boundary
+
+Expo Go remains useful for the core app, but does not include `expo-widgets`; validating the Android launcher widget requires a native/development build that includes the module. The widget is read-only; Android widget tap actions are not supported by this implementation. No build artifact or on-device widget behavior will be claimed until that device/build flow is run.

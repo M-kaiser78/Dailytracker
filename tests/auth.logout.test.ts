@@ -23,6 +23,9 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),
+    reminderEnabled: false,
+    reminderTime: "20:00",
+    reminderWeekdays: "0,1,2,3,4,5,6",
   };
 
   const ctx: TrpcContext = {

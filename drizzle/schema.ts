@@ -24,6 +24,9 @@ export const users = mysqlTable("users", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  reminderEnabled: boolean("reminderEnabled").default(false).notNull(),
+  reminderTime: varchar("reminderTime", { length: 5 }).default("20:00").notNull(),
+  reminderWeekdays: varchar("reminderWeekdays", { length: 16 }).default("0,1,2,3,4,5,6").notNull(),
 });
 
 export type User = typeof users.$inferSelect;
@@ -34,6 +37,8 @@ export const habits = mysqlTable("habits", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
   name: varchar("name", { length: 120 }).notNull(),
+  /** Comma-separated JavaScript weekdays (0=Sunday … 6=Saturday); all days by default. */
+  weekdays: varchar("weekdays", { length: 16 }).default("0,1,2,3,4,5,6").notNull(),
   sortOrder: int("sortOrder").default(0).notNull(),
   archived: boolean("archived").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

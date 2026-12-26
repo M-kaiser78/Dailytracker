@@ -1,4 +1,6 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import * as Notifications from "expo-notifications";
+import { AndroidImportance } from "expo-notifications";
 import { useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -11,6 +13,9 @@ import { useAddHabit, useRemoveHabit, useRenameHabit, useTrackerDay } from "@/ho
 import { useThemeContext } from "@/lib/theme-provider";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
+import { trpc } from "@/lib/trpc";
+
+const WEEK = ["S", "M", "T", "W", "T", "F", "S"];
 
 function confirmAsync(title: string, message: string, confirmLabel: string): Promise<boolean> {
   if (Platform.OS === "web") {
@@ -35,8 +40,21 @@ export default function SettingsScreen() {
   const addHabit = useAddHabit();
   const renameHabit = useRenameHabit();
   const removeHabit = useRemoveHabit();
+  const preferences = trpc.tracker.preferences.useQuery();
+  const updatePreferences = trpc.tracker.setPreferences.useMutation();
+  const updateSchedule = trpc.tracker.setHabitSchedule.useMutation();
+  const backup = trpc.tracker.exportData.useQuery(undefined, { enabled: false });
+  const utils = trpc.useUtils();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
+  const [reminderDraft, setReminderDraft] = useState<{ enabled: boolean; time: string; weekdays: number[] } | null>(null);
+  const reminderEnabled = reminderDraft?.enabled ?? preferences.data?.enabled ?? false;
+  const reminderTime = reminderDraft?.time ?? preferences.data?.time ?? "20:00";
+  const reminderDays = reminderDraft?.weekdays ?? preferences.data?.weekdays ?? [0, 1, 2, 3, 4, 5, 6];
+  const [savingReminder, setSavingReminder] = useState(false);
+  const setReminderEnabled = (enabled: boolean) => setReminderDraft((draft) => ({ enabled, time: draft?.time ?? reminderTime, weekdays: draft?.weekdays ?? reminderDays }));
+  const setReminderTime = (time: string) => setReminderDraft((draft) => ({ enabled: draft?.enabled ?? reminderEnabled, time, weekdays: draft?.weekdays ?? reminderDays }));
+  const setReminderDays = (weekdays: number[]) => setReminderDraft((draft) => ({ enabled: draft?.enabled ?? reminderEnabled, time: draft?.time ?? reminderTime, weekdays }));
 
   const habits = (day.data?.habits ?? []).filter((h) => !h.archived);
   const initial = (user?.name ?? user?.email ?? "?").trim().charAt(0).toUpperCase();
@@ -59,6 +77,61 @@ export default function SettingsScreen() {
   const signOut = async () => {
     const ok = await confirmAsync("Sign out?", "Your logs stay safe on your account.", "Sign out");
     if (ok) await logout();
+  };
+
+  const saveReminder = async () => {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime) || reminderDays.length === 0) {
+      Alert.alert("Check your reminder", "Choose a valid 24-hour time and at least one day.");
+      return;
+    }
+    setSavingReminder(true);
+    try {
+      if (Platform.OS !== "web") {
+        await Notifications.cancelAllScheduledNotificationsAsync();
+        if (reminderEnabled) {
+          const permission = await Notifications.requestPermissionsAsync();
+          if (permission.status !== "granted") throw new Error("Allow notifications in Android settings to turn reminders on.");
+          if (Platform.OS === "android") await Notifications.setNotificationChannelAsync("daily-reminders", { name: "Daily reminders", importance: AndroidImportance.DEFAULT });
+          const [hour, minute] = reminderTime.split(":").map(Number);
+          await Promise.all(reminderDays.map((weekday) => Notifications.scheduleNotificationAsync({
+            content: { title: "A little reminder", body: "Take a moment to check in with today." },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.CALENDAR, weekday: weekday + 1, hour, minute, repeats: true, ...(Platform.OS === "android" ? { channelId: "daily-reminders" } : {}) },
+          })));
+        }
+      }
+      await updatePreferences.mutateAsync({ enabled: reminderEnabled, time: reminderTime, weekdays: reminderDays });
+      Alert.alert("Saved", Platform.OS === "web" ? "Reminder preferences saved. Device notifications are set up in the Android app." : "Your local reminders are scheduled on this device.");
+    } catch (error) {
+      Alert.alert("Couldn’t save reminder", error instanceof Error ? error.message : "Try again.");
+    } finally {
+      setSavingReminder(false);
+    }
+  };
+
+  const exportBackup = async () => {
+    try {
+      const result = await backup.refetch();
+      if (!result.data) throw new Error("No backup data was returned.");
+      const filename = `daytrack-backup-${today}.json`;
+      const contents = JSON.stringify(result.data, null, 2);
+      if (Platform.OS === "web") {
+        const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const [{ File, Paths }, Sharing] = await Promise.all([import("expo-file-system"), import("expo-sharing")]);
+        const file = new File(Paths.cache, filename);
+        file.create({ intermediates: true, overwrite: true });
+        await file.write(contents);
+        if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { dialogTitle: "Export Daytrack backup", mimeType: "application/json" });
+        else Alert.alert("Backup saved", file.uri);
+      }
+    } catch (error) {
+      Alert.alert("Export failed", error instanceof Error ? error.message : "Try again.");
+    }
   };
 
   return (
@@ -141,11 +214,51 @@ export default function SettingsScreen() {
                     </Pressable>
                   </View>
                 )}
+                <View style={styles.scheduleRow}>
+                  <Text style={{ color: p.muted, fontSize: 12 }}>Schedule</Text>
+                  <View style={styles.weekSelector}>
+                    {WEEK.map((label, weekday) => {
+                      const active = habit.weekdays.includes(weekday);
+                      return <Pressable key={weekday} accessibilityLabel={`${habit.name}, ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}`} onPress={() => {
+                        const next = active ? habit.weekdays.filter((day) => day !== weekday) : [...habit.weekdays, weekday].sort();
+                        if (next.length) updateSchedule.mutate({ habitId: habit.id, weekdays: next }, { onSuccess: () => utils.tracker.day.invalidate() });
+                      }} style={[styles.dayDot, { backgroundColor: active ? p.primary : "transparent", borderColor: p.border }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 11, fontWeight: "600" }}>{label}</Text></Pressable>;
+                    })}
+                  </View>
+                </View>
               </View>
             ))}
             {habits.length > 0 ? <HDivider inset={8} /> : null}
             <AddHabitRow onAdd={(name) => addHabit.mutateAsync({ name })} pending={addHabit.isPending} />
           </View>
+        </LedgerCard>
+
+        <View style={{ height: 32 }} />
+        <SectionLabel label="Reminders" />
+        <LedgerCard>
+          <View style={styles.reminderTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: p.foreground, fontSize: 16, fontWeight: "600" }}>Daily check-in</Text>
+              <Text style={{ color: p.muted, fontSize: 13, marginTop: 3 }}>Notifications are scheduled on this device.</Text>
+            </View>
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: reminderEnabled }} onPress={() => setReminderEnabled(!reminderEnabled)} style={[styles.toggle, { backgroundColor: reminderEnabled ? p.primary : p.border }]}><View style={styles.toggleThumb} /></Pressable>
+          </View>
+          <View style={styles.reminderRow}>
+            <Text style={{ color: p.foreground, fontSize: 15 }}>Time</Text>
+            <TextInput value={reminderTime} onChangeText={setReminderTime} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="20:00" placeholderTextColor={p.muted} style={[styles.timeInput, { color: p.foreground, borderColor: p.border }]} />
+          </View>
+          <Text style={{ color: p.muted, fontSize: 12, marginBottom: 8 }}>Repeat</Text>
+          <WeekdaySelector values={reminderDays} onChange={setReminderDays} p={p} />
+          <Pressable disabled={savingReminder} onPress={saveReminder} style={[styles.saveReminder, { backgroundColor: p.primary, opacity: savingReminder ? 0.6 : 1 }]}><Text style={{ color: "#FFFFFF", fontWeight: "600" }}>{savingReminder ? "Saving…" : "Save reminder"}</Text></Pressable>
+          {Platform.OS === "web" ? <Text style={{ color: p.muted, fontSize: 12, marginTop: 10 }}>Open the Android app to schedule device notifications.</Text> : null}
+        </LedgerCard>
+
+        <View style={{ height: 32 }} />
+        <SectionLabel label="Data & backup" />
+        <LedgerCard>
+          <Text style={{ color: p.foreground, fontSize: 15, fontWeight: "600" }}>Download your data</Text>
+          <Text style={{ color: p.muted, fontSize: 13, lineHeight: 19, marginTop: 4, marginBottom: 14 }}>Export habits, schedules, check-ins, daily logs and reminder preferences as JSON. This backup is read-only and can’t be restored in-app yet.</Text>
+          <GhostButton label="Export JSON backup" icon="file-download" onPress={exportBackup} />
         </LedgerCard>
 
         <View style={{ height: 32 }} />
@@ -177,7 +290,7 @@ export default function SettingsScreen() {
                   color={active ? p.background : p.muted}
                 />
                 <Text style={{ color: active ? p.background : p.foreground, fontSize: 14, fontWeight: "500" }}>
-                  {scheme === "light" ? "Paper" : "Ink"}
+                  {scheme === "light" ? "Light" : "Dark"}
                 </Text>
               </Pressable>
             );
@@ -189,8 +302,7 @@ export default function SettingsScreen() {
         <View style={styles.about}>
           <SunriseMark size={26} />
           <Text style={{ color: p.muted, fontSize: 14, lineHeight: 21 }}>
-            daytrack keeps one ledger for your habits, mood, water and notes. Everything is saved to your
-            account and synced across devices. Version 1.0.
+            Daytrack keeps your habits, schedules, mood, water and notes together. Account data syncs across devices; reminders are local to this device. Build 2.0.
           </Text>
         </View>
 
@@ -223,4 +335,23 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth * 2,
   },
   about: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+  scheduleRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 12 },
+  weekSelector: { flexDirection: "row", gap: 5 },
+  dayDot: { width: 27, height: 27, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  reminderTop: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 18 },
+  reminderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  timeInput: { minWidth: 74, textAlign: "center", borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 10, fontSize: 15 },
+  toggle: { width: 50, height: 30, borderRadius: 16, justifyContent: "center", padding: 3 },
+  toggleThumb: { width: 24, height: 24, backgroundColor: "#FFFFFF", borderRadius: 12, alignSelf: "flex-end" },
+  saveReminder: { marginTop: 16, paddingVertical: 12, borderRadius: 14, alignItems: "center" },
 });
+
+function WeekdaySelector({ values, onChange, p }: { values: number[]; onChange: (days: number[]) => void; p: ReturnType<typeof usePalette> }) {
+  return <View style={styles.weekSelector}>{WEEK.map((label, weekday) => {
+    const active = values.includes(weekday);
+    return <Pressable key={weekday} accessibilityLabel={["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]} onPress={() => {
+      const next = active ? values.filter((day) => day !== weekday) : [...values, weekday].sort();
+      if (next.length) onChange(next);
+    }} style={[styles.dayDot, { backgroundColor: active ? p.primary : "transparent", borderColor: p.border }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 11, fontWeight: "600" }}>{label}</Text></Pressable>;
+  })}</View>;
+}
