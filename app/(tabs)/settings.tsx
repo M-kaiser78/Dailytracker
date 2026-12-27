@@ -1,10 +1,11 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { ConfirmationDialog, type ConfirmationIcon, type ConfirmationRequest } from "@/components/ledger/confirmation-dialog";
 import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow } from "@/components/ledger/habit-list";
 import { DaytrackMark, GhostButton, HDivider, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
@@ -18,20 +19,6 @@ import { trpc } from "@/lib/trpc";
 import { buildWeeklyReminderTrigger } from "@/shared/reminders";
 
 const WEEK = ["S", "M", "T", "W", "T", "F", "S"];
-
-function confirmAsync(title: string, message: string, confirmLabel: string): Promise<boolean> {
-  if (Platform.OS === "web") {
-    return Promise.resolve(
-      typeof window !== "undefined" ? window.confirm(`${title}\n\n${message}`) : false,
-    );
-  }
-  return new Promise((resolve) => {
-    Alert.alert(title, message, [
-      { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
-      { text: confirmLabel, style: "destructive", onPress: () => resolve(true) },
-    ]);
-  });
-}
 
 export default function SettingsScreen() {
   const p = usePalette();
@@ -49,6 +36,8 @@ export default function SettingsScreen() {
   const utils = trpc.useUtils();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
+  const [confirmation, setConfirmation] = useState<ConfirmationRequest | null>(null);
+  const pendingConfirmation = useRef<((confirmed: boolean) => void) | null>(null);
   const [reminderDraft, setReminderDraft] = useState<{ enabled: boolean; time: string; weekdays: number[] } | null>(null);
   const reminderEnabled = reminderDraft?.enabled ?? preferences.data?.enabled ?? false;
   const reminderTime = reminderDraft?.time ?? preferences.data?.time ?? "20:00";
@@ -57,6 +46,30 @@ export default function SettingsScreen() {
   const setReminderEnabled = (enabled: boolean) => setReminderDraft((draft) => ({ enabled, time: draft?.time ?? reminderTime, weekdays: draft?.weekdays ?? reminderDays }));
   const setReminderTime = (time: string) => setReminderDraft((draft) => ({ enabled: draft?.enabled ?? reminderEnabled, time, weekdays: draft?.weekdays ?? reminderDays }));
   const setReminderDays = (weekdays: number[]) => setReminderDraft((draft) => ({ enabled: draft?.enabled ?? reminderEnabled, time: draft?.time ?? reminderTime, weekdays }));
+
+  const confirmAsync = (
+    title: string,
+    message: string,
+    confirmLabel: string,
+    icon: ConfirmationIcon = "warning-amber",
+  ): Promise<boolean> => {
+    if (Platform.OS === "web") {
+      return Promise.resolve(
+        typeof window !== "undefined" ? window.confirm(`${title}\n\n${message}`) : false,
+      );
+    }
+    return new Promise<boolean>((resolve) => {
+      pendingConfirmation.current = resolve;
+      setConfirmation({ title, message, confirmLabel, icon });
+    });
+  };
+
+  const resolveConfirmation = (confirmed: boolean) => {
+    const resolve = pendingConfirmation.current;
+    pendingConfirmation.current = null;
+    setConfirmation(null);
+    resolve?.(confirmed);
+  };
 
   const habits = (day.data?.habits ?? []).filter((h) => !h.archived);
   const initial = (user?.name ?? user?.email ?? "?").trim().charAt(0).toUpperCase();
@@ -72,12 +85,13 @@ export default function SettingsScreen() {
       `Remove "${name}"?`,
       "It disappears from your checklist. Days you already checked it stay in your history.",
       "Remove",
+      "delete-outline",
     );
     if (ok) removeHabit.mutate({ habitId });
   };
 
   const signOut = async () => {
-    const ok = await confirmAsync("Sign out?", "Your logs stay safe on your account.", "Sign out");
+    const ok = await confirmAsync("Sign out?", "Your logs stay safe on your account.", "Sign out", "logout");
     if (ok) await logout();
   };
 
@@ -331,6 +345,11 @@ export default function SettingsScreen() {
           <GhostButton label="Sign out" icon="logout" tone="muted" onPress={signOut} />
         </View>
       </ScrollView>
+      <ConfirmationDialog
+        request={confirmation}
+        onCancel={() => resolveConfirmation(false)}
+        onConfirm={() => resolveConfirmation(true)}
+      />
     </ScreenContainer>
   );
 }

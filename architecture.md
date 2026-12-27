@@ -49,7 +49,7 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 - History — month calendar, period selector, recent entries, day detail.
 - Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks, and an entry point to the optional AI Coach.
 - Coach — user-initiated, session-only chat for routine support; summarizes recent tracker signals without including journal-note text.
-- Settings — profile, per-habit weekday schedule, account reminder time/days, Android widget quick-start, light/dark/system appearance, portable JSON export, sign out.
+- Settings — profile, per-habit weekday schedule, account reminder time/days, Android widget quick-start, light/dark/system appearance, portable JSON export, sign out. Habit removal and sign-out use a reusable theme-aware glass confirmation; Android Back and outside-tap cancel, while system permission dialogs remain native. Web keeps `window.confirm`.
 - Login gate — updated branded sign-in screen.
 - Android widget — shows a daily completion snapshot; Today has the in-app `+1 glass` quick action. Snapshot refreshes when Today loads or its data changes; widget taps are not implemented.
 

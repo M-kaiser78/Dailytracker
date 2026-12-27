@@ -33,6 +33,7 @@ Daily Tracker is an account-backed daily habit and reflection app. User logs and
 15. **Light/dark appearance** — Keep both system-aware light and dark themes, with adequate contrast and the same information hierarchy.
 16. **Motion and feedback** — Keep interactive movement on the native/UI animation path where available, prefer transforms over per-frame layout changes, and target smooth playback up to 120Hz when the device supports it. Use subtle, brief transitions and haptics for important actions; never depend on motion to communicate state.
 17. **Daytrack branding** — Use the supplied green hourglass mark consistently for launcher icons and in-app branding. Remove the pale surround outside the green tile; retain the “daytrack” wordmark text where the shared wordmark appears.
+18. **Destructive confirmation** — Habit removal and sign-out use a theme-aware, app-owned glass confirmation with a clear consequence, an explicit Cancel action, and a visually distinct destructive action. Android Back and tapping outside cancel it; native permission dialogs remain OS-owned. Web may retain its browser confirmation.
 
 ## Out of scope
 
