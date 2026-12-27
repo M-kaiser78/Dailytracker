@@ -5,7 +5,7 @@
 - Managed Mobile Dev: Expo Router + React Native + TypeScript + NativeWind (fixed starter, Expo SDK 58).
 - Backend: Express + tRPC (`server/routers.ts`) on port 3000; Expo Metro/Web on 8081.
 - Database: managed MySQL via Drizzle (`drizzle/schema.ts`), additive migrations in `drizzle/`.
-- Auth: Manus OAuth (starter flow, `lib/_core/api.ts` `startOAuthLogin`, `hooks/use-auth.ts`).
+- Auth: Clerk (`@clerk/expo`) owns native hosted and Web sign-in, secure session caching, and client session tokens. Express verifies tokens with `@clerk/backend` and the server-only Clerk secret before account-scoped tRPC access. New `users.openId` values are the verified Clerk `sub`; no email-based account linking or migration occurs, and existing Manus-keyed records remain untouched. The existing `users.openId` column accommodates Clerk IDs without a schema change. Manus-signed internal task JWT verification remains isolated to the scheduled-task callback path only.
 - Pure shared date, recurrence, streak, export-shape and analytics logic in `shared/`, tested with Vitest.
 - Native extras: Expo local notifications for scheduled on-device reminders; Expo Widgets plus `@expo/ui` for an Android launcher widget. The widget runs in an isolated runtime and displays an app-refreshed, read-only snapshot; Android widget interaction is not implemented. The Today screen includes an in-app one-tap `+1 glass` action.
 - UI materials: `expo-glass-effect` for native iOS 26+ glass chrome and compact controls; Android/Web keep `expo-blur` with a translucent tint and accessible non-glass fallback.
@@ -50,7 +50,7 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 - Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks, and an entry point to the optional AI Coach.
 - Coach — user-initiated, session-only chat for routine support; summarizes recent tracker signals without including journal-note text.
 - Settings — profile, per-habit weekday schedule, account reminder time/days, Android widget quick-start, light/dark/system appearance, portable JSON export, sign out. Habit removal and sign-out use a reusable theme-aware glass confirmation; Android Back and outside-tap cancel, while system permission dialogs remain native. Web keeps `window.confirm`.
-- Authentication gate — on Android, automatically opens the existing Manus OAuth page when no valid session is present, then loads the tabs once the callback stores a session; if the user cancels or opening fails, a retry is shown. Web keeps its manual sign-in button. Any Google/Gmail option is supplied by the OAuth page rather than configured as a separate provider in the app.
+- Authentication gate — Android automatically opens Clerk hosted sign-in when no Clerk session exists; a persistent Clerk session opens the tracker directly on later launches. Cancel/failure provides a retry. Web uses Clerk's embedded `SignIn` component. Available providers are those enabled in Clerk; Google/Gmail requires separate configuration in the Clerk instance. Native deployment requires enabling Clerk Native API and registering the Android application before building; the `@clerk/expo` config plugin registers the native callback integration.
 - Android widget — shows a daily completion snapshot; Today has the in-app `+1 glass` quick action. Snapshot refreshes when Today loads or its data changes; widget taps are not implemented.
 
 ## Design — iOS-inspired liquid glass, Android-native

@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
+import { ClerkProvider, useAuth as useClerkAuth } from "@clerk/expo";
+import { tokenCache } from "@clerk/expo/token-cache";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
 import {
@@ -18,6 +20,8 @@ import {
 import type { EdgeInsets, Metrics, Rect } from "react-native-safe-area-context";
 
 import { trpc, createTRPCClient } from "@/lib/trpc";
+import { setClerkTokenGetter } from "@/lib/_core/clerk-token";
+import Constants from "expo-constants";
 import { initManusRuntime, subscribeSafeAreaInsets } from "@/lib/_core/manus-runtime";
 
 Notifications.setNotificationHandler({
@@ -38,7 +42,7 @@ export default function RootLayout() {
   const [insets, setInsets] = useState<EdgeInsets>(initialInsets);
   const [frame, setFrame] = useState<Rect>(initialFrame);
 
-  // Initialize Manus runtime for cookie injection from parent container
+  // Keep platform runtime initialization for non-auth app integrations.
   useEffect(() => {
     initManusRuntime();
   }, []);
@@ -92,7 +96,6 @@ export default function RootLayout() {
           {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="oauth/callback" />
           </Stack>
           <StatusBar style="auto" />
         </QueryClientProvider>
@@ -102,8 +105,7 @@ export default function RootLayout() {
 
   const shouldOverrideSafeArea = Platform.OS === "web";
 
-  if (shouldOverrideSafeArea) {
-    return (
+  const themedContent = shouldOverrideSafeArea ? (
       <ThemeProvider>
         <SafeAreaProvider initialMetrics={providerInitialMetrics}>
           <SafeAreaFrameContext.Provider value={frame}>
@@ -113,12 +115,27 @@ export default function RootLayout() {
           </SafeAreaFrameContext.Provider>
         </SafeAreaProvider>
       </ThemeProvider>
-    );
-  }
-
-  return (
+  ) : (
     <ThemeProvider>
       <SafeAreaProvider initialMetrics={providerInitialMetrics}>{content}</SafeAreaProvider>
     </ThemeProvider>
   );
+
+  return (
+    <ClerkProvider
+      publishableKey={Constants.expoConfig?.extra?.clerkPublishableKey ?? process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? ""}
+      tokenCache={tokenCache}
+    >
+      <ClerkTokenBridge>{themedContent}</ClerkTokenBridge>
+    </ClerkProvider>
+  );
+}
+
+function ClerkTokenBridge({ children }: { children: React.ReactNode }) {
+  const { getToken } = useClerkAuth();
+  useEffect(() => {
+    setClerkTokenGetter(() => getToken());
+    return () => setClerkTokenGetter(null);
+  }, [getToken]);
+  return <>{children}</>;
 }

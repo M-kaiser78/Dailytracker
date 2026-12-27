@@ -1,11 +1,12 @@
+import { useHostedAuth } from "@clerk/expo/hosted-auth";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 
-import { LedgerCard, PrimaryButton, Wordmark } from "@/components/ledger/primitives";
+import { ClerkWebSignIn } from "@/components/clerk-web-sign-in";
+import { LedgerCard, Wordmark } from "@/components/ledger/primitives";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAuth } from "@/hooks/use-auth";
 import { usePalette } from "@/lib/palette";
-import { startOAuthLogin } from "@/constants/oauth";
 import { todayKey, formatLong } from "@/shared/date";
 
 function LoadingPaper() {
@@ -32,7 +33,6 @@ function LoginScreen({
   onSignIn: () => void;
 }) {
   const p = usePalette();
-
   return (
     <ScreenContainer edges={["top", "bottom", "left", "right"]} className="justify-center">
       <View style={styles.loginFrame}>
@@ -47,26 +47,24 @@ function LoginScreen({
             your tracker synced across devices.
           </Text>
           <View style={{ marginTop: 8, gap: 14 }}>
-            {busy ? (
+            {Platform.OS === "web" ? (
+              <ClerkWebSignIn />
+            ) : busy ? (
               <View style={styles.signInProgress} accessibilityLiveRegion="polite">
                 <ActivityIndicator color={p.primary} />
                 <Text style={[styles.fine, { color: p.muted }]}>Opening secure account sign-in…</Text>
               </View>
             ) : (
-              <PrimaryButton
-                label={isAndroid ? "Try account sign-in again" : "Sign in"}
-                onPress={onSignIn}
-                disabled={busy}
-                fullWidth
-                icon="login"
-              />
+              <Text accessibilityRole="button" onPress={onSignIn} style={[styles.nativeButton, { backgroundColor: p.primary }]}>
+                {isAndroid ? "Try account sign-in again" : "Sign in"}
+              </Text>
             )}
             {error ? <Text style={[styles.error, { color: p.error }]}>{error}</Text> : null}
-            <Text style={[styles.fine, { color: p.muted }]}>
-              {isAndroid
-                ? "After you sign in once, Daytrack remembers your account and opens directly next time."
-                : "Sign-in opens in your browser and returns you here."}
-            </Text>
+            {Platform.OS !== "web" ? (
+              <Text style={[styles.fine, { color: p.muted }]}>
+                After you sign in once, Daytrack remembers your account and opens directly next time.
+              </Text>
+            ) : null}
           </View>
         </LedgerCard>
       </View>
@@ -74,9 +72,10 @@ function LoginScreen({
   );
 }
 
-/** Keeps account data protected while avoiding a manual sign-in screen on normal Android launches. */
+/** Uses Clerk for app sign-in; Android opens hosted sign-in automatically on a signed-out launch. */
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { user, loading, refresh } = useAuth();
+  const { user, loading } = useAuth();
+  const { startHostedAuth } = useHostedAuth();
   const [autoSignInAttempted, setAutoSignInAttempted] = useState(false);
   const [signInBusy, setSignInBusy] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
@@ -85,31 +84,20 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     setSignInError(null);
     setSignInBusy(true);
     try {
-      await startOAuthLogin();
-      if (Platform.OS === "web") setSignInBusy(false);
+      const result = await startHostedAuth({ mode: "sign-in" });
+      setSignInBusy(false);
+      if (!result.createdSessionId) setSignInError("Sign-in was closed before it finished. Try again when you’re ready.");
     } catch {
       setSignInBusy(false);
       setSignInError("Couldn't open secure account sign-in. Please try again.");
     }
-  }, []);
+  }, [startHostedAuth]);
 
   useEffect(() => {
     if (Platform.OS !== "android" || loading || user || autoSignInAttempted) return;
     setAutoSignInAttempted(true);
     void openSignIn();
   }, [autoSignInAttempted, loading, openSignIn, user]);
-
-  // Re-check the saved token after the account sign-in browser returns to the app.
-  useEffect(() => {
-    if (Platform.OS === "web" || user) return;
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
-        setSignInBusy(false);
-        void refresh();
-      }
-    });
-    return () => sub.remove();
-  }, [user, refresh]);
 
   if (loading) return <LoadingPaper />;
   if (!user) {
@@ -131,6 +119,7 @@ const styles = StyleSheet.create({
   loginCard: { gap: 18, padding: 26, borderRadius: 30 },
   loadingSurface: { alignItems: "center", padding: 28, borderRadius: 28, minWidth: 220 },
   signInProgress: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
+  nativeButton: { overflow: "hidden", borderRadius: 18, paddingHorizontal: 20, paddingVertical: 14, color: "#FFFFFF", textAlign: "center", fontWeight: "700" },
   tagline: { fontSize: 22, marginTop: 10 },
   date: { fontSize: 12, fontWeight: "600", letterSpacing: 1.4, textTransform: "uppercase" },
   body: { fontSize: 16, lineHeight: 24, marginTop: 24 },
