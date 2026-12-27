@@ -128,6 +128,6 @@ const styles = StyleSheet.create({
   day: { alignItems: "center", flex: 1, gap: 5, paddingVertical: 3 },
   weekday: { fontSize: 10, fontWeight: "700", letterSpacing: 0.4 },
   ringWrap: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
-  numberWrap: { width: 27, height: 27, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  numberWrap: { width: 27, height: 27, borderRadius: 999, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   num: { fontSize: 16 },
 });
