@@ -52,7 +52,7 @@ export function HDivider({ inset = 0 }: { inset?: number }) {
 export function IconButton({ name, onPress, size = 20, label, disabled, tone = "ink" }: { name: MaterialName; onPress: () => void; size?: number; label: string; disabled?: boolean; tone?: "ink" | "coral" | "muted" }) {
   const p = usePalette();
   const color = tone === "coral" ? p.primary : tone === "muted" ? p.muted : p.foreground;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(disabled) }} onPress={() => { if (!disabled) { tapHaptic(); onPress(); } }} style={({ pressed }) => [styles.iconButtonPress, { opacity: disabled ? 0.35 : pressed ? 0.72 : 1 }]}><GlassSurface pointerEvents="none" intensity={18} borderRadius={22} style={styles.iconButton}><MaterialIcons name={name} size={size} color={color} /></GlassSurface></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(disabled) }} onPress={() => { if (!disabled) { tapHaptic(); onPress(); } }} style={({ pressed }) => [styles.iconButtonPress, { opacity: disabled ? 0.35 : pressed ? 0.72 : 1 }]}><GlassSurface pointerEvents="none" nativeGlass intensity={18} borderRadius={22} style={styles.iconButton}><MaterialIcons name={name} size={size} color={color} /></GlassSurface></Pressable>;
 }
 
 export function PrimaryButton({ label, onPress, icon, disabled, fullWidth }: { label: string; onPress: () => void; icon?: MaterialName; disabled?: boolean; fullWidth?: boolean }) {
@@ -63,7 +63,7 @@ export function PrimaryButton({ label, onPress, icon, disabled, fullWidth }: { l
 export function GhostButton({ label, onPress, icon, tone = "ink" }: { label: string; onPress: () => void; icon?: MaterialName; tone?: "ink" | "muted" | "error" }) {
   const p = usePalette();
   const color = tone === "error" ? p.error : tone === "muted" ? p.muted : p.foreground;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tapHaptic(); onPress(); }} style={({ pressed }) => [styles.ghostPress, { opacity: pressed ? 0.7 : 1 }]}><GlassSurface pointerEvents="none" intensity={20} borderRadius={14} style={styles.ghostButton}>{icon ? <MaterialIcons name={icon} size={18} color={color} /> : null}<Text style={[styles.ghostLabel, { color }]}>{label}</Text></GlassSurface></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => { tapHaptic(); onPress(); }} style={({ pressed }) => [styles.ghostPress, { opacity: pressed ? 0.7 : 1 }]}><GlassSurface pointerEvents="none" nativeGlass intensity={20} borderRadius={14} style={styles.ghostButton}>{icon ? <MaterialIcons name={icon} size={18} color={color} /> : null}<Text style={[styles.ghostLabel, { color }]}>{label}</Text></GlassSurface></Pressable>;
 }
 
 const styles = StyleSheet.create({

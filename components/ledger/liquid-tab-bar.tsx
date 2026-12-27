@@ -15,6 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassBackdropContext } from "@/components/ledger/glass";
+import { GlassView } from "expo-glass-effect";
 
 const ACTIVE_BLUE = "#60A5FA";
 const INACTIVE_WHITE = "rgba(255, 255, 255, 0.65)";
@@ -148,15 +149,43 @@ export function LiquidTabBar({ state, descriptors, emitter, navigateToTab }: Bot
       >
         <View style={styles.surface}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <BlurView
-              intensity={50}
-              tint="systemChromeMaterialDark"
-              style={styles.blur}
-              {...androidBlurProps}
+            {Platform.OS === "ios" ? (
+              <GlassView
+                pointerEvents="none"
+                glassEffectStyle="regular"
+                isInteractive
+                colorScheme="dark"
+                tintColor={BAR_FILL}
+                style={styles.blur}
+              />
+            ) : (
+              <BlurView
+                intensity={50}
+                tint="dark"
+                style={styles.blur}
+                {...androidBlurProps}
+              />
+            )}
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                styles.darkTint,
+                Platform.OS === "ios" ? styles.iosTint : null,
+              ]}
             />
-            <View style={[StyleSheet.absoluteFill, styles.darkTint]} />
           </View>
-          <Animated.View pointerEvents="none" style={[styles.indicator, indicatorStyle]} />
+          <Animated.View pointerEvents="none" style={[styles.indicator, indicatorStyle]}>
+            {Platform.OS === "ios" ? (
+              <GlassView
+                pointerEvents="none"
+                glassEffectStyle="regular"
+                isInteractive
+                colorScheme="dark"
+                tintColor={PILL_FILL}
+                style={styles.indicatorGlass}
+              />
+            ) : null}
+          </Animated.View>
           <View style={styles.itemsRow}>
             {state.routes.map((route, index) => {
               const options = descriptors[route.key].options;
@@ -216,6 +245,7 @@ const styles = StyleSheet.create({
   },
   blur: { ...StyleSheet.absoluteFill, borderRadius: 31 },
   darkTint: { backgroundColor: BAR_FILL, borderRadius: 31 },
+  iosTint: { backgroundColor: "rgba(44, 44, 48, 0.14)", borderRadius: 31 },
   indicator: {
     position: "absolute",
     top: 4,
@@ -225,7 +255,9 @@ const styles = StyleSheet.create({
     backgroundColor: PILL_FILL,
     borderWidth: 0.75,
     borderColor: PILL_BORDER,
+    overflow: "hidden",
   },
+  indicatorGlass: { ...StyleSheet.absoluteFill, borderRadius: 27 },
   itemsRow: { flex: 1, flexDirection: "row" },
   tabItem: {
     flex: 1,

@@ -1,4 +1,5 @@
 import { BlurView } from "expo-blur";
+import { GlassView } from "expo-glass-effect";
 import { createContext, useContext, type ComponentRef, type RefObject } from "react";
 import {
   Platform,
@@ -19,18 +20,21 @@ type GlassSurfaceProps = ViewProps & {
   children?: React.ReactNode;
   intensity?: number;
   borderRadius?: number;
+  nativeGlass?: boolean;
 };
 
-/** Theme-aware translucent material with a real blur where the platform supports it. */
+/** Theme-aware glass surface; native Liquid Glass is opt-in for compact controls on iOS. */
 export function GlassSurface({
   children,
   intensity = 34,
   borderRadius = 24,
+  nativeGlass = false,
   style,
   ...props
 }: GlassSurfaceProps) {
   const p = usePalette();
   const blurTarget = useContext(GlassBackdropContext);
+  const useNativeGlass = nativeGlass && Platform.OS === "ios";
   const androidBlurProps =
     Platform.OS === "android" && blurTarget
       ? { blurTarget, blurMethod: "dimezisBlurViewSdk31Plus" as const }
@@ -49,12 +53,22 @@ export function GlassSurface({
         style,
       ]}
     >
-      <BlurView
-        intensity={intensity}
-        tint={p.isDark ? "dark" : "light"}
-        style={[StyleSheet.absoluteFill, { borderRadius }]}
-        {...androidBlurProps}
-      />
+      {useNativeGlass ? (
+        <GlassView
+          pointerEvents="none"
+          glassEffectStyle="regular"
+          colorScheme={p.isDark ? "dark" : "light"}
+          tintColor={p.glassAccent}
+          style={[StyleSheet.absoluteFill, { borderRadius }]}
+        />
+      ) : (
+        <BlurView
+          intensity={intensity}
+          tint={p.isDark ? "dark" : "light"}
+          style={[StyleSheet.absoluteFill, { borderRadius }]}
+          {...androidBlurProps}
+        />
+      )}
       <View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { backgroundColor: p.glassVeil, borderRadius }]}
@@ -92,6 +106,7 @@ export function GlassChip({
     >
       <GlassSurface
         pointerEvents="none"
+        nativeGlass
         intensity={20}
         borderRadius={16}
         style={[

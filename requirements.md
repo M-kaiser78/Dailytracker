@@ -4,7 +4,7 @@ Daily Tracker is an account-backed daily habit and reflection app. User logs and
 
 ## Account and daily logging
 
-1. **Accounts** — Manus sign-in remains required. Daily logs, habits, habit schedules, and reminder preferences are scoped to the signed-in account and persist across devices.
+1. **Accounts** — Keep Manus OAuth sign-in for cloud-synced, account-scoped data. On Android, automatically open the existing account sign-in flow when no valid session exists; after a successful sign-in, securely persist the session and open the tracker directly on later launches. If the user cancels or sign-in fails, show a retry. Google/Gmail is available only if offered by the existing authorization page; the app does not configure a separate Google-only provider.
 2. **Today** — Show the selected local calendar day, week strip, completion progress, scheduled habit checklist, mood, water, notes, and a one-off reminder for that date. A full month calendar from Today lets users choose any past, current, or future date; notes remain available for any selected date. Preserve one-thumb actions.
 3. **Habits and tasks** — Users can add, rename, archive, and check items. A habit has a recurring weekly schedule; all seven days are selected by default. Today lists and allows completion only for active habits scheduled on the selected date; unscheduled habits remain manageable in Settings, and stored history is preserved. Archived items remain visible in relevant history.
 4. **Mood, water, and notes** — Preserve the 1–5 mood scale and optional label, water increments and the existing daily goal, plus a per-day journal note editable by selecting any date in the Today month calendar.

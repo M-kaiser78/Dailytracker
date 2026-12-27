@@ -8,6 +8,7 @@
 - Auth: Manus OAuth (starter flow, `lib/_core/api.ts` `startOAuthLogin`, `hooks/use-auth.ts`).
 - Pure shared date, recurrence, streak, export-shape and analytics logic in `shared/`, tested with Vitest.
 - Native extras: Expo local notifications for scheduled on-device reminders; Expo Widgets plus `@expo/ui` for an Android launcher widget. The widget runs in an isolated runtime and displays an app-refreshed, read-only snapshot; Android widget interaction is not implemented. The Today screen includes an in-app one-tap `+1 glass` action.
+- UI materials: `expo-glass-effect` for native iOS 26+ glass chrome and compact controls; Android/Web keep `expo-blur` with a translucent tint and accessible non-glass fallback.
 - Export: a protected tRPC procedure returns the requesting account's complete data; Expo FileSystem creates a JSON file and Expo Sharing invokes the Android share sheet. Web uses a local download. No restore write path is implemented.
 
 ## Data model and rules
@@ -43,14 +44,13 @@ All persisted user data is scoped by `userId`.
 
 Four bottom tabs remain: Today, History, Insights, and You/Settings. A `SelectedDateProvider` shares the browsed date.
 
-- The Expo Router custom `LiquidTabBar` renders each destination with its icon above a visible label. It uses an `expo-blur` dark glass surface, a spring-animated blue indicator, and a Gesture Handler pan recognizer; dragging previews slots and gives one light haptic per crossed slot, while release emits the standard preventable `tabPress` event and navigates to that destination.
-
+- The Expo Router custom `LiquidTabBar` renders each destination with its icon above a visible label. It uses native `expo-glass-effect` on supported iOS and an `expo-blur` dark-glass fallback on Android/Web, plus a spring-animated blue indicator and Gesture Handler pan recognizer; dragging previews slots and gives one light haptic per crossed slot, while release emits the standard preventable `tabPress` event and navigates to that destination.
 - Today — local date header, week strip, completion progress, scheduled-only checklist, mood, water, per-date journal note and one-off local reminder, plus quick water action. A month-picker modal selects any past, current, or future date.
 - History — month calendar, period selector, recent entries, day detail.
 - Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks, and an entry point to the optional AI Coach.
 - Coach — user-initiated, session-only chat for routine support; summarizes recent tracker signals without including journal-note text.
 - Settings — profile, per-habit weekday schedule, account reminder time/days, Android widget quick-start, light/dark/system appearance, portable JSON export, sign out. Habit removal and sign-out use a reusable theme-aware glass confirmation; Android Back and outside-tap cancel, while system permission dialogs remain native. Web keeps `window.confirm`.
-- Login gate — updated branded sign-in screen.
+- Authentication gate — on Android, automatically opens the existing Manus OAuth page when no valid session is present, then loads the tabs once the callback stores a session; if the user cancels or opening fails, a retry is shown. Web keeps its manual sign-in button. Any Google/Gmail option is supplied by the OAuth page rather than configured as a separate provider in the app.
 - Android widget — shows a daily completion snapshot; Today has the in-app `+1 glass` quick action. Snapshot refreshes when Today loads or its data changes; widget taps are not implemented.
 
 ## Design — iOS-inspired liquid glass, Android-native
@@ -68,7 +68,7 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 - **Wordmark & Logo**: use the supplied green hourglass mark throughout the launcher and app; keep the wordmark text in the existing shared wordmark.
 - **Signature Brand Color**: Daytrack Blue (#0A84FF), with an Android-tuned contrast pairing in dark mode.
 
-Glass is a material treatment, not a loss of clarity: native blur is backed by theme-aware translucent tint and a subtle border/highlight, cards keep sufficient text contrast, and interactive controls keep visible selected/pressed states. If Android/API or Web preview cannot render native blur, use the same translucent tint, highlights, and shadow as a graceful fallback. Preserve native Android status/navigation areas, back behavior, permission dialogs, and accessible touch targets.
+Glass is a material treatment, not a loss of clarity: use native `GlassView` for supported iOS chrome and compact controls, while Android/Web use `expo-blur` where available with translucent tint and a subtle border/highlight. On unsupported iOS, `GlassView` falls back to a regular view with a legible tint. Keep content cards and writing surfaces calm, preserve text contrast and visible pressed states, and retain Android-native status/navigation areas, back behavior, permission dialogs, and accessible touch targets.
 
 ## Native preview boundary
 

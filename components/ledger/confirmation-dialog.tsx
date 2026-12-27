@@ -53,6 +53,7 @@ export function ConfirmationDialog({ request, onCancel, onConfirm }: Confirmatio
           <GlassSurface
             accessibilityViewIsModal
             borderRadius={28}
+            nativeGlass
             intensity={42}
             style={styles.panel}
           >
