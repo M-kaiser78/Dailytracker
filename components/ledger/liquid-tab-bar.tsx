@@ -5,20 +5,25 @@ import { Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } f
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  interpolateColor,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GlassBackdropContext } from "@/components/ledger/glass";
 
-const ACTIVE_BLUE = "#3B82F6";
-const INACTIVE_WHITE = "rgba(255, 255, 255, 0.55)";
-const PILL_FILL = "rgba(59, 130, 246, 0.22)";
-const BAR_FILL = "rgba(28, 28, 30, 0.72)";
-const BAR_BORDER = "rgba(255, 255, 255, 0.16)";
+const ACTIVE_BLUE = "#60A5FA";
+const INACTIVE_WHITE = "rgba(255, 255, 255, 0.65)";
+const PILL_FILL = "rgba(255, 255, 255, 0.14)";
+const DRAG_PILL_FILL = "rgba(255, 255, 255, 0.20)";
+const PILL_BORDER = "rgba(255, 255, 255, 0.25)";
+const DRAG_PILL_BORDER = "rgba(255, 255, 255, 0.35)";
+const BAR_FILL = "rgba(44, 44, 48, 0.52)";
+const BAR_BORDER = "rgba(255, 255, 255, 0.24)";
 const SPRING = { damping: 20, stiffness: 260, mass: 0.72 } as const;
 
 export function LiquidTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
@@ -29,6 +34,7 @@ export function LiquidTabBar({ state, descriptors, emitter, navigateToTab }: Bot
   const dragIndex = useSharedValue(state.index);
   const indicatorX = useSharedValue(4);
   const dragScale = useSharedValue(1);
+  const dragGlow = useSharedValue(0);
   const dragEnded = useSharedValue(false);
   const count = state.routes.length;
   const focusedIndex = previewIndex ?? state.index;
@@ -90,6 +96,7 @@ export function LiquidTabBar({ state, descriptors, emitter, navigateToTab }: Bot
     })
     .onStart(() => {
       dragScale.set(withSpring(1.04, SPRING));
+      dragGlow.set(withTiming(1, { duration: 140 }));
     })
     .onUpdate((event) => {
       const width = slotWidth.get();
@@ -106,15 +113,26 @@ export function LiquidTabBar({ state, descriptors, emitter, navigateToTab }: Bot
     })
     .onFinalize(() => {
       dragScale.set(withSpring(1, SPRING));
+      dragGlow.set(withTiming(0, { duration: 160 }));
       if (!dragEnded.get()) {
         const width = slotWidth.get();
         indicatorX.set(withSpring(4 + state.index * width, SPRING));
         runOnJS(setPreviewIndex)(null);
       }
-    }), [count, dragEnded, dragIndex, dragScale, finishDrag, indicatorX, previewTab, slotWidth, state.index]);
+    }), [count, dragEnded, dragGlow, dragIndex, dragScale, finishDrag, indicatorX, previewTab, slotWidth, state.index]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
     width: slotWidth.get(),
+    backgroundColor: interpolateColor(
+      dragGlow.get(),
+      [0, 1],
+      [PILL_FILL, DRAG_PILL_FILL],
+    ),
+    borderColor: interpolateColor(
+      dragGlow.get(),
+      [0, 1],
+      [PILL_BORDER, DRAG_PILL_BORDER],
+    ),
     transform: [
       { translateX: indicatorX.get() },
       { scale: dragScale.get() },
@@ -131,8 +149,8 @@ export function LiquidTabBar({ state, descriptors, emitter, navigateToTab }: Bot
         <View style={styles.surface}>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <BlurView
-              intensity={35}
-              tint="dark"
+              intensity={50}
+              tint="systemChromeMaterialDark"
               style={styles.blur}
               {...androidBlurProps}
             />
@@ -170,6 +188,7 @@ export function LiquidTabBar({ state, descriptors, emitter, navigateToTab }: Bot
             })}
           </View>
           <View pointerEvents="none" style={styles.borderOverlay} />
+          <View pointerEvents="none" style={styles.topRim} />
         </View>
       </Animated.View>
     </GestureDetector>
@@ -204,8 +223,8 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 27,
     backgroundColor: PILL_FILL,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255, 255, 255, 0.12)",
+    borderWidth: 0.75,
+    borderColor: PILL_BORDER,
   },
   itemsRow: { flex: 1, flexDirection: "row" },
   tabItem: {
@@ -231,5 +250,14 @@ const styles = StyleSheet.create({
     borderRadius: 31,
     borderWidth: 1,
     borderColor: BAR_BORDER,
+  },
+  topRim: {
+    position: "absolute",
+    top: 1,
+    left: 20,
+    right: 20,
+    height: 1,
+    borderRadius: 1,
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
   },
 });
