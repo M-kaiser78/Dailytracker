@@ -73,8 +73,9 @@ const config: ExpoConfig & { logoUrl: string } = {
     supportsTablet: true,
     bundleIdentifier: env.iosBundleId,
     "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
+      "ITSAppUsesNonExemptEncryption": false,
+      "CADisableMinimumFrameDurationOnPhone": true,
+    }
   },
   android: {
     adaptiveIcon: {

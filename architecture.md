@@ -43,6 +43,8 @@ All persisted user data is scoped by `userId`.
 
 Four bottom tabs remain: Today, History, Insights, and You/Settings. A `SelectedDateProvider` shares the browsed date.
 
+- The Expo Router custom `LiquidTabBar` renders each destination with its icon above a visible label. It uses an `expo-blur` dark glass surface, a spring-animated blue indicator, and a Gesture Handler pan recognizer; dragging previews slots and gives one light haptic per crossed slot, while release emits the standard preventable `tabPress` event and navigates to that destination.
+
 - Today — local date header, week strip, completion progress, scheduled checklist, mood, water, journal note, plus quick water action.
 - History — month calendar, period selector, recent entries, day detail.
 - Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks, and an entry point to the optional AI Coach.
@@ -57,9 +59,9 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 - **Core Principles**: focused and glanceable; one-thumb reach; softly layered but calm; native system behavior and readable contrast win over cosmetic imitation.
 - **Color Philosophy**: bright neutral light surfaces and an OLED-black dark canvas with graphite cards, subtle ambient color, and restrained blue progress/selection accents; streaks use warm orange while text remains high-contrast.
 - **Layout Paradigm**: edge-to-edge scroll views, a large Today title paired with daily progress, a compact week of circular date indicators, grouped checklist rows, and a raised translucent bottom tab bar that respects Android safe areas.
-- **Signature Elements**: oversized page headings; circular weekly/daily progress rings; graphite checklist cards with warm streak labels; a floating glass navigation bar whose active icon expands into a named pill while inactive destinations stay icon-only.
-- **Interaction Philosophy**: direct, predictable controls with native Android permission prompts and back navigation; every control retains a readable label and generous touch target.
-- **Animation**: the selected navigation pill gently springs wider to reveal its label, with a brief fade; controls retain brief 150–220 ms opacity/scale feedback. No decorative bouncing or motion-dependent state.
+- **Signature Elements**: oversized page headings; circular weekly/daily progress rings; graphite checklist cards with warm streak labels; a 62px floating dark glass navigation bar with vertically stacked icons and always-visible labels, plus a blue sliding selection pill.
+- **Interaction Philosophy**: direct, predictable controls with native Android permission prompts and back navigation; every control retains a readable label and generous touch target. Finger-dragging across the tab bar previews destinations and selects the final slot on release.
+- **Animation**: the selection pill follows horizontal drags with spring physics and scales to 1.04 while dragging; a light haptic fires once per newly entered slot. Reanimated worklets keep the indicator's translate/scale animation on the UI thread and avoid per-frame layout changes. iOS sets `CADisableMinimumFrameDurationOnPhone` for ProMotion-capable devices. Android uses its native adaptive refresh behavior when available; the OS, display, release/debug mode, and workload control the actual rate, so 120 FPS is a target rather than a guarantee. Controls retain brief 150–220 ms opacity/scale feedback. No decorative bouncing or motion-dependent state.
 - **Typography System**: Android system sans family for both headings and body; strong size/weight hierarchy inspired by iOS, avoiding reliance on downloaded display fonts.
 - **Brand Essence**: A calm, modern daily companion that makes routines easy to see and finish. Clear, gentle, dependable.
 - **Brand Voice**: concise, supportive, plain-language prompts. Examples: “A little progress adds up.” and “Your day, at a glance.”
