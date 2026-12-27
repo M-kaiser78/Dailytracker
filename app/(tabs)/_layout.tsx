@@ -1,9 +1,8 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { BlurTargetView } from "expo-blur";
 import { Tabs } from "expo-router";
-import { useNavigationState } from "expo-router/react-navigation";
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Animated, Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { useEffect, useRef, useState, type ComponentProps, type ComponentRef } from "react";
+import { Animated, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthGate } from "@/components/auth-gate";
@@ -12,41 +11,76 @@ import { HapticTab } from "@/components/haptic-tab";
 import { SelectedDateProvider } from "@/context/selected-date";
 import { usePalette } from "@/lib/palette";
 
-function LiquidTabBackground() {
+type IconName = ComponentProps<typeof MaterialIcons>["name"];
+
+const LABEL_WIDTH: Record<string, number> = {
+  Today: 33,
+  History: 39,
+  Insights: 43,
+  You: 23,
+};
+
+function NamePillTabIcon({
+  name,
+  label,
+  color,
+  focused,
+}: {
+  name: IconName;
+  label: string;
+  color: string;
+  focused: boolean;
+}) {
   const p = usePalette();
-  const activeIndex = useNavigationState((state) => state.index);
-  const [slideX] = useState(() => new Animated.Value(0));
-  const [barWidth, setBarWidth] = useState(0);
-  const slotWidth = Math.max((barWidth - 8) / 4, 0);
+  const targetWidth = 18 + 5 + (LABEL_WIDTH[label] ?? label.length * 6) + 14;
+  const [width] = useState(() => new Animated.Value(focused ? targetWidth : 36));
+  const [labelOpacity] = useState(() => new Animated.Value(focused ? 1 : 0));
 
   useEffect(() => {
-    if (slotWidth <= 0) return;
-    Animated.spring(slideX, {
-      toValue: activeIndex * slotWidth,
-      stiffness: 250,
-      damping: 25,
-      mass: 0.8,
-      useNativeDriver: true,
-    }).start();
-  }, [activeIndex, slideX, slotWidth]);
-
-  const onLayout = (event: LayoutChangeEvent) => setBarWidth(event.nativeEvent.layout.width);
+    Animated.parallel([
+      Animated.spring(width, {
+        toValue: focused ? targetWidth : 36,
+        stiffness: 270,
+        damping: 25,
+        mass: 0.72,
+        useNativeDriver: false,
+      }),
+      Animated.timing(labelOpacity, {
+        toValue: focused ? 1 : 0,
+        duration: focused ? 120 : 80,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [focused, labelOpacity, targetWidth, width]);
 
   return (
-    <View pointerEvents="none" onLayout={onLayout} style={StyleSheet.absoluteFill}>
+    <Animated.View
+      style={[
+        styles.namePill,
+        {
+          width,
+          backgroundColor: focused ? p.activeTabFill : "transparent",
+          borderColor: focused ? p.glassBorder : "transparent",
+        },
+      ]}
+    >
+      <MaterialIcons name={name} size={19} color={color} />
+      {focused ? (
+        <Animated.Text
+          numberOfLines={1}
+          style={[styles.nameLabel, { color, opacity: labelOpacity }]}
+        >
+          {label}
+        </Animated.Text>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+function LiquidTabBackground() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <GlassSurface intensity={44} borderRadius={27} style={styles.barGlass} />
-      <Animated.View
-        style={[
-          styles.slider,
-          { width: Math.max(slotWidth - 4, 0), transform: [{ translateX: slideX }] },
-        ]}
-      >
-        <GlassSurface
-          intensity={28}
-          borderRadius={23}
-          style={[styles.sliderGlass, { backgroundColor: p.activeTabFill, borderColor: p.glassBorder }]}
-        />
-      </Animated.View>
     </View>
   );
 }
@@ -79,8 +113,15 @@ export default function TabLayout() {
                 headerShown: false,
                 tabBarButton: HapticTab,
                 tabBarBackground: () => <LiquidTabBackground />,
-                tabBarLabelStyle: { fontSize: 10, fontWeight: "600", letterSpacing: 0.1 },
-                tabBarItemStyle: { borderRadius: 20, marginHorizontal: 2, marginVertical: 3 },
+                tabBarShowLabel: false,
+                tabBarIconStyle: { marginTop: 0, marginBottom: 0 },
+                tabBarItemStyle: {
+                  borderRadius: 22,
+                  marginHorizontal: 1,
+                  marginVertical: 3,
+                  alignItems: "center",
+                  justifyContent: "center",
+                },
                 tabBarStyle: {
                   position: "absolute",
                   left: 18,
@@ -108,28 +149,40 @@ export default function TabLayout() {
                 name="index"
                 options={{
                   title: "Today",
-                  tabBarIcon: ({ color }) => <MaterialIcons name="wb-sunny" size={20} color={color as string} />,
+                  tabBarAccessibilityLabel: "Today",
+                  tabBarIcon: ({ color, focused }) => (
+                    <NamePillTabIcon name="wb-sunny" label="Today" color={color as string} focused={focused} />
+                  ),
                 }}
               />
               <Tabs.Screen
                 name="history"
                 options={{
                   title: "History",
-                  tabBarIcon: ({ color }) => <MaterialIcons name="calendar-month" size={20} color={color as string} />,
+                  tabBarAccessibilityLabel: "History",
+                  tabBarIcon: ({ color, focused }) => (
+                    <NamePillTabIcon name="calendar-month" label="History" color={color as string} focused={focused} />
+                  ),
                 }}
               />
               <Tabs.Screen
                 name="insights"
                 options={{
                   title: "Insights",
-                  tabBarIcon: ({ color }) => <MaterialIcons name="insights" size={20} color={color as string} />,
+                  tabBarAccessibilityLabel: "Insights",
+                  tabBarIcon: ({ color, focused }) => (
+                    <NamePillTabIcon name="insights" label="Insights" color={color as string} focused={focused} />
+                  ),
                 }}
               />
               <Tabs.Screen
                 name="settings"
                 options={{
                   title: "You",
-                  tabBarIcon: ({ color }) => <MaterialIcons name="person-outline" size={20} color={color as string} />,
+                  tabBarAccessibilityLabel: "You",
+                  tabBarIcon: ({ color, focused }) => (
+                    <NamePillTabIcon name="person-outline" label="You" color={color as string} focused={focused} />
+                  ),
                 }}
               />
             </Tabs>
@@ -143,8 +196,18 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   barGlass: { ...StyleSheet.absoluteFill, borderRadius: 27 },
-  slider: { position: "absolute", left: 4, top: 4, height: 50 },
-  sliderGlass: { ...StyleSheet.absoluteFill, borderRadius: 23 },
+  namePill: {
+    height: 44,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 7,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    overflow: "hidden",
+  },
+  nameLabel: { fontSize: 11, fontWeight: "600", includeFontPadding: false },
   orb: { position: "absolute", borderRadius: 200 },
   coolOrb: { width: 310, height: 310, top: -145, right: -95 },
   lilacOrb: { width: 250, height: 250, bottom: 60, left: -150 },
