@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
 import { GlassSurface } from "@/components/ledger/glass";
-import { PrimaryButton, SunriseMark, Wordmark } from "@/components/ledger/primitives";
+import { DaytrackMark, PrimaryButton, Wordmark } from "@/components/ledger/primitives";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAuth } from "@/hooks/use-auth";
 import { usePalette } from "@/lib/palette";
@@ -43,7 +43,7 @@ export function LoginScreen() {
       <View style={styles.loginFrame}>
         <GlassSurface style={styles.loginCard} intensity={42}>
           <View style={{ gap: 8 }}>
-            <SunriseMark size={48} />
+            <DaytrackMark size={48} />
             <Wordmark size={38} />
             <Text style={[styles.tagline, { color: p.foreground, fontFamily: p.display.italic }]}>Your day, in ink.</Text>
             <Text style={[styles.date, { color: p.muted }]}>{formatLong(todayKey())}</Text>

@@ -7,7 +7,7 @@ import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextI
 import { ScreenContainer } from "@/components/screen-container";
 import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow } from "@/components/ledger/habit-list";
-import { GhostButton, HDivider, LedgerCard, SectionLabel, SunriseMark, Wordmark } from "@/components/ledger/primitives";
+import { DaytrackMark, GhostButton, HDivider, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
 import { useSelectedDate } from "@/context/selected-date";
 import { useAuth } from "@/hooks/use-auth";
 import { useAddHabit, useRemoveHabit, useRenameHabit, useTrackerDay } from "@/hooks/use-tracker";
@@ -321,7 +321,7 @@ export default function SettingsScreen() {
         <View style={{ height: 32 }} />
         <SectionLabel label="About" />
         <GlassSurface style={styles.about} borderRadius={20}>
-          <SunriseMark size={26} />
+          <DaytrackMark size={26} />
           <Text style={{ color: p.muted, fontSize: 14, lineHeight: 21 }}>
             Daytrack keeps your habits, schedules, mood, water and notes together. Account data syncs across devices; reminders are local to this device. Build 3.0.
           </Text>

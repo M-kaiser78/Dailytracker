@@ -65,7 +65,7 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 - **Typography System**: Android system sans family for both headings and body; strong size/weight hierarchy inspired by iOS, avoiding reliance on downloaded display fonts.
 - **Brand Essence**: A calm, modern daily companion that makes routines easy to see and finish. Clear, gentle, dependable.
 - **Brand Voice**: concise, supportive, plain-language prompts. Examples: “A little progress adds up.” and “Your day, at a glance.”
-- **Wordmark & Logo**: retain the recognizable Daytrack sunrise mark while aligning its wordmark with the simpler system-typography palette.
+- **Wordmark & Logo**: use the supplied green hourglass mark throughout the launcher and app; keep the wordmark text in the existing shared wordmark.
 - **Signature Brand Color**: Daytrack Blue (#0A84FF), with an Android-tuned contrast pairing in dark mode.
 
 Glass is a material treatment, not a loss of clarity: native blur is backed by theme-aware translucent tint and a subtle border/highlight, cards keep sufficient text contrast, and interactive controls keep visible selected/pressed states. If Android/API or Web preview cannot render native blur, use the same translucent tint, highlights, and shadow as a graceful fallback. Preserve native Android status/navigation areas, back behavior, permission dialogs, and accessible touch targets.

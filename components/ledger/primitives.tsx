@@ -1,7 +1,6 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { GlassSurface } from "@/components/ledger/glass";
 import { usePalette } from "@/lib/palette";
 import { tapHaptic } from "@/lib/haptics";
@@ -15,13 +14,12 @@ export function SectionLabel({ label, trailing }: { label: string; trailing?: Re
 export function LedgerCard({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; marginRule?: boolean }) {
   return <GlassSurface intensity={34} borderRadius={24} style={[styles.card, style]}>{children}</GlassSurface>;
 }
-export function SunriseMark({ size = 22 }: { size?: number }) {
-  const p = usePalette();
-  return <Svg width={size} height={size * 0.62} viewBox="0 0 32 20"><Path d="M4 17 A12 12 0 0 1 28 17 Z" fill={p.primary} /><Path d="M1 17.5 H31" stroke={p.foreground} strokeWidth={2.4} strokeLinecap="round" /></Svg>;
+export function DaytrackMark({ size = 22 }: { size?: number }) {
+  return <Image source={require("../../assets/images/daytrack-mark-transparent.png")} style={{ width: size, height: size }} resizeMode="contain" accessible={false} />;
 }
 export function Wordmark({ size = 22 }: { size?: number }) {
   const p = usePalette();
-  return <View style={styles.wordmark}><SunriseMark size={size * 1.1} /><Text style={{ fontFamily: p.display.semibold, fontSize: size, color: p.foreground, letterSpacing: -0.4, marginLeft: 6, lineHeight: size * 1.15 }}>daytrack</Text></View>;
+  return <View style={styles.wordmark}><DaytrackMark size={size * 1.1} /><Text style={{ fontFamily: p.display.semibold, fontSize: size, color: p.foreground, letterSpacing: -0.4, marginLeft: 6, lineHeight: size * 1.15 }}>daytrack</Text></View>;
 }
 export function HDivider({ inset = 0 }: { inset?: number }) {
   const p = usePalette();
