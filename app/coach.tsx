@@ -15,6 +15,7 @@ import {
 } from "react-native";
 
 import { GlassSurface } from "@/components/ledger/glass";
+import { LedgerCard } from "@/components/ledger/primitives";
 import { AuthGate } from "@/components/auth-gate";
 import { ScreenContainer } from "@/components/screen-container";
 import { usePalette } from "@/lib/palette";
@@ -237,11 +238,7 @@ export default function CoachScreen() {
               }
             >
               {!consented ? (
-                <GlassSurface
-                  style={styles.consentCard}
-                  intensity={38}
-                  borderRadius={24}
-                >
+                <LedgerCard style={styles.consentCard}>
                   <View style={styles.consentHeading}>
                     <View
                       style={[
@@ -333,7 +330,7 @@ export default function CoachScreen() {
                       color="#FFFFFF"
                     />
                   </Pressable>
-                </GlassSurface>
+                </LedgerCard>
               ) : (
                 <>
                   {messages.length === 0 ? (
@@ -436,7 +433,9 @@ export default function CoachScreen() {
                               />
                             </View>
                           ) : null}
-                          <GlassSurface
+                          <View
+                            accessible
+                            accessibilityRole="text"
                             accessibilityLabel={`${message.role === "user" ? "You said" : "Coach replied"}: ${message.content}`}
                             style={[
                               styles.messageBubble,
@@ -445,10 +444,9 @@ export default function CoachScreen() {
                                     backgroundColor: p.primary,
                                     borderColor: p.glassHighlight,
                                   }
-                                : { borderColor: p.glassBorder },
+                                : { backgroundColor: p.surface, borderColor: p.border },
+                              { borderWidth: StyleSheet.hairlineWidth },
                             ]}
-                            borderRadius={20}
-                            intensity={message.role === "user" ? 12 : 28}
                           >
                             <Text
                               style={{
@@ -462,7 +460,7 @@ export default function CoachScreen() {
                             >
                               {message.content}
                             </Text>
-                          </GlassSurface>
+                          </View>
                         </View>
                       ))}
                       {coachMutation.isPending ? (
@@ -484,14 +482,12 @@ export default function CoachScreen() {
                         </View>
                       ) : null}
                       {requestFailed ? (
-                        <GlassSurface
+                        <View
                           accessibilityLiveRegion="polite"
                           style={[
                             styles.errorCard,
-                            { borderColor: p.glassBorder },
+                            { backgroundColor: p.surface, borderColor: p.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: 18 },
                           ]}
-                          intensity={22}
-                          borderRadius={18}
                         >
                           <MaterialIcons
                             name="cloud-off"
@@ -547,7 +543,7 @@ export default function CoachScreen() {
                               Retry
                             </Text>
                           </Pressable>
-                        </GlassSurface>
+                        </View>
                       ) : null}
                     </View>
                   )}
@@ -672,8 +668,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerButton: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 15,
     alignItems: "center",
@@ -772,7 +768,7 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     minWidth: 54,
-    minHeight: 38,
+    minHeight: 44,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
@@ -802,8 +798,8 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   sendButton: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",

@@ -182,7 +182,7 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 132,
     width: "100%",

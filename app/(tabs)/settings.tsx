@@ -8,7 +8,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { ConfirmationDialog, type ConfirmationIcon, type ConfirmationRequest } from "@/components/ledger/confirmation-dialog";
 import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow } from "@/components/ledger/habit-list";
-import { DaytrackMark, GhostButton, HDivider, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
+import { DaytrackMark, GhostButton, HDivider, LedgerCard, PageHeading, SectionLabel } from "@/components/ledger/primitives";
 import { useSelectedDate } from "@/context/selected-date";
 import { useAuth } from "@/hooks/use-auth";
 import { useAddHabit, useRemoveHabit, useRenameHabit, useTrackerDay } from "@/hooks/use-tracker";
@@ -163,8 +163,7 @@ export default function SettingsScreen() {
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Wordmark />
-        <Text style={[styles.title, { color: p.foreground, fontFamily: p.display.regular }]}>You</Text>
+        <PageHeading title="You" subtitle="Your account and daily routine." />
 
         <View style={{ height: 20 }} />
         <LedgerCard>
@@ -334,12 +333,12 @@ export default function SettingsScreen() {
 
         <View style={{ height: 32 }} />
         <SectionLabel label="About" />
-        <GlassSurface style={styles.about} borderRadius={20}>
+        <LedgerCard style={styles.about}>
           <DaytrackMark size={26} />
           <Text style={{ color: p.muted, fontSize: 14, lineHeight: 21 }}>
             Daytrack keeps your habits, schedules, mood, water and notes together. Account data syncs across devices; reminders are local to this device. Build 3.0.
           </Text>
-        </GlassSurface>
+        </LedgerCard>
 
         <View style={{ marginTop: 28 }}>
           <GhostButton label="Sign out" icon="logout" tone="muted" onPress={signOut} />
@@ -356,7 +355,6 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
-  title: { fontSize: 38, letterSpacing: -0.8, marginTop: 22 },
   profile: { flexDirection: "row", alignItems: "center", gap: 14 },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#FFFDF8", fontSize: 22 },
@@ -376,8 +374,8 @@ const styles = StyleSheet.create({
   },
   about: { flexDirection: "row", gap: 12, alignItems: "flex-start", padding: 16 },
   scheduleRow: { flexDirection: "column", alignItems: "flex-start", gap: 8, paddingBottom: 12 },
-  weekSelector: { flexDirection: "row", gap: 4 },
-  dayDot: { width: 34, height: 34, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  weekSelector: { flexDirection: "row", gap: 2 },
+  dayDot: { width: 36, height: 36, borderWidth: StyleSheet.hairlineWidth, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   reminderTop: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 18 },
   reminderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   timeInput: { minWidth: 74, textAlign: "center", borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 7, paddingHorizontal: 10, fontSize: 15 },

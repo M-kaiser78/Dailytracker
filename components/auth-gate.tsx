@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from "react-native";
 
-import { GlassSurface } from "@/components/ledger/glass";
-import { DaytrackMark, PrimaryButton, Wordmark } from "@/components/ledger/primitives";
+import { LedgerCard, PrimaryButton, Wordmark } from "@/components/ledger/primitives";
 import { ScreenContainer } from "@/components/screen-container";
 import { useAuth } from "@/hooks/use-auth";
 import { usePalette } from "@/lib/palette";
@@ -13,10 +12,10 @@ function LoadingPaper() {
   const p = usePalette();
   return (
     <ScreenContainer edges={["top", "bottom", "left", "right"]} className="items-center justify-center">
-      <GlassSurface style={styles.loadingSurface}>
+      <LedgerCard style={styles.loadingSurface}>
         <Wordmark size={26} />
         <ActivityIndicator style={{ marginTop: 24 }} color={p.primary} />
-      </GlassSurface>
+      </LedgerCard>
     </ScreenContainer>
   );
 }
@@ -41,9 +40,8 @@ export function LoginScreen() {
   return (
     <ScreenContainer edges={["top", "bottom", "left", "right"]} className="justify-center">
       <View style={styles.loginFrame}>
-        <GlassSurface style={styles.loginCard} intensity={42}>
+        <LedgerCard style={styles.loginCard}>
           <View style={{ gap: 8 }}>
-            <DaytrackMark size={48} />
             <Wordmark size={38} />
             <Text style={[styles.tagline, { color: p.foreground, fontFamily: p.display.italic }]}>Your day, in ink.</Text>
             <Text style={[styles.date, { color: p.muted }]}>{formatLong(todayKey())}</Text>
@@ -57,7 +55,7 @@ export function LoginScreen() {
             {error ? <Text style={[styles.error, { color: p.error }]}>{error}</Text> : null}
             <Text style={[styles.fine, { color: p.muted }]}>Sign-in opens in your browser and returns you here.</Text>
           </View>
-        </GlassSurface>
+        </LedgerCard>
       </View>
     </ScreenContainer>
   );

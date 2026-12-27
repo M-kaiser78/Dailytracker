@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { ScreenContainer } from "@/components/screen-container";
 import { GlassChip } from "@/components/ledger/glass";
-import { GhostButton, HDivider, IconButton, LedgerCard, SectionLabel, Wordmark } from "@/components/ledger/primitives";
+import { GhostButton, HDivider, IconButton, LedgerCard, PageHeading, SectionLabel } from "@/components/ledger/primitives";
 import { useSelectedDate } from "@/context/selected-date";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
@@ -60,9 +60,7 @@ export default function HistoryScreen() {
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content}>
-        <Wordmark />
-        <Text style={[styles.title, { color: p.foreground, fontFamily: p.display.regular }]}>History</Text>
-        <Text style={[styles.subtitle, { color: p.muted }]}>Your calendar and recent check-ins.</Text>
+        <PageHeading title="History" subtitle="Your calendar and recent check-ins." />
 
         <View style={{ height: 24 }} />
         <LedgerCard>
@@ -275,8 +273,6 @@ function buildCells(monthStart: string, monthEnd: string): (string | null)[][] {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
-  title: { fontSize: 38, letterSpacing: -0.8, marginTop: 22 },
-  subtitle: { fontSize: 15, marginTop: 2 },
   recentPicker: { flexDirection: "row", gap: 8, marginBottom: 12 },
   calHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   calTitle: { fontSize: 18 },

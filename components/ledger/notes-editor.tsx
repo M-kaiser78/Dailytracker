@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { GlassSurface } from "@/components/ledger/glass";
 import { usePalette } from "@/lib/palette";
 
 /** Ruled-paper notes field that saves on blur with a quiet status line. */
@@ -52,7 +51,7 @@ export function NotesEditor({
 
   return (
     <View>
-      <GlassSurface style={[styles.paper, { borderColor: p.glassBorder }]} borderRadius={18} intensity={30}>
+      <View style={[styles.paper, { backgroundColor: p.surface, borderColor: p.border }]}>
         {Array.from({ length: lines + 1 }).map((_, i) => (
           <View
             key={i}
@@ -72,7 +71,7 @@ export function NotesEditor({
           textAlignVertical="top"
           style={[styles.input, { color: p.foreground, height: 28 * lines + 18 }]}
         />
-      </GlassSurface>
+      </View>
       <Text style={[styles.status, { color: p.muted }]}>
         {saving ? "Saving…" : status === "saved" ? "Saved to your ledger" : status === "dirty" ? "Writing…" : " "}
       </Text>

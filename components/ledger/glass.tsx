@@ -125,10 +125,10 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   chip: {
-    minHeight: 38,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
   },
 });
