@@ -11,6 +11,7 @@ import {
   startOfWeek,
   toDateKey,
   weekDays,
+  monthCalendarCells,
 } from "../shared/date";
 import {
   averageCompletion,
@@ -22,7 +23,7 @@ import {
   waterProgress,
   type DaySummary,
 } from "../shared/tracker";
-import { buildWeeklyReminderTrigger } from "../shared/reminders";
+import { buildDateReminderTrigger, buildWeeklyReminderTrigger } from "../shared/reminders";
 
 const day = (n: number) => `2026-12-${String(n).padStart(2, "0")}`;
 
@@ -98,6 +99,22 @@ describe("platform weekly reminder triggers", () => {
     expect(() => buildWeeklyReminderTrigger("android", 7, 20, 0, types, "daily-reminders")).toThrow(
       RangeError,
     );
+  });
+});
+
+describe("date picker and one-off reminders", () => {
+  it("builds a Monday-first full-month grid including leap day", () => {
+    const cells = monthCalendarCells(2024, 1);
+    expect(cells.length % 7).toBe(0);
+    expect(cells[3]).toBe("2024-02-01");
+    expect(cells).toContain("2024-02-29");
+    expect(cells.at(-1)).toBeNull();
+  });
+
+  it("creates a local reminder trigger and rejects invalid or past times", () => {
+    expect(buildDateReminderTrigger("2026-12-27", "18:30", new Date(2026, 11, 27, 17, 0))).toEqual(new Date(2026, 11, 27, 18, 30));
+    expect(() => buildDateReminderTrigger("2026-12-27", "25:00", new Date(2026, 11, 27, 17, 0))).toThrow(RangeError);
+    expect(() => buildDateReminderTrigger("2026-12-27", "16:00", new Date(2026, 11, 27, 17, 0))).toThrow(RangeError);
   });
 });
 

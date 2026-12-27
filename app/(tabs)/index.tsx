@@ -1,5 +1,5 @@
 import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { useSelectedDate } from "@/context/selected-date";
 import { ScreenContainer } from "@/components/screen-container";
@@ -10,10 +10,13 @@ import { HDivider, LedgerCard, SectionLabel } from "@/components/ledger/primitiv
 import { ProgressRing } from "@/components/ledger/progress-ring";
 import { WaterTracker } from "@/components/ledger/water-tracker";
 import { WeekStrip } from "@/components/ledger/week-strip";
+import { CalendarPicker } from "@/components/ledger/calendar-picker";
+import { DateReminder } from "@/components/ledger/date-reminder";
 import {
   useAddHabit,
   useSetMood,
   useSetNote,
+  useSetDayReminder,
   useSetWater,
   useToggleHabit,
   useTrackerDay,
@@ -32,7 +35,9 @@ export default function TodayScreen() {
   const setMood = useSetMood(date);
   const setWater = useSetWater(date);
   const setNote = useSetNote(date);
+  const setDayReminder = useSetDayReminder(date);
   const addHabit = useAddHabit();
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   const week = weekDays(date);
   const range = trpc.tracker.range.useQuery({ from: week[0], to: week[6] });
@@ -96,7 +101,7 @@ export default function TodayScreen() {
         </View>
 
         <LedgerCard style={styles.weekCard}>
-          <WeekStrip date={date} today={today} summaries={weekSummary} onSelect={setDate} />
+          <WeekStrip date={date} today={today} summaries={weekSummary} onSelect={setDate} onOpenCalendar={() => setCalendarOpen(true)} />
         </LedgerCard>
 
         <View style={{ height: 22 }} />
@@ -130,6 +135,7 @@ export default function TodayScreen() {
                   />
                 </View>
               ))}
+              {habits.length === 0 ? <Text style={{ color: p.muted, fontSize: 14, paddingVertical: 10 }}>Nothing scheduled for this day.</Text> : null}
               {habits.length > 0 ? <HDivider /> : null}
               <AddHabitRow onAdd={(name) => addHabit.mutateAsync({ name })} pending={addHabit.isPending} />
               {habits.length > 0 && remaining === 0 && isToday ? (
@@ -171,11 +177,16 @@ export default function TodayScreen() {
         ) : null}
 
         <View style={{ height: 30 }} />
+        <SectionLabel label="Reminder" />
+        {data ? <DateReminder date={date} value={data.log.reminderTime} saving={setDayReminder.isPending} onSave={async (reminderTime) => { await setDayReminder.mutateAsync({ date, reminderTime }); }} /> : null}
+
+        <View style={{ height: 30 }} />
         <SectionLabel label="Notes" />
         {data ? (
           <NotesEditor value={data.log.note ?? ""} saving={setNote.isPending} onSave={(note) => setNote.mutate({ date, note })} />
         ) : null}
       </ScrollView>
+      <CalendarPicker key={`${calendarOpen ? "open" : "closed"}-${date}`} visible={calendarOpen} date={date} today={today} onSelect={setDate} onClose={() => setCalendarOpen(false)} />
     </ScreenContainer>
   );
 }

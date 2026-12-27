@@ -106,3 +106,13 @@ export function weekDays(key: string): string[] {
   const start = startOfWeek(key);
   return rangeKeys(start, addDays(start, 6));
 }
+
+/** Monday-first calendar cells for a month; leading/trailing nulls keep a 7-column grid. */
+export function monthCalendarCells(year: number, monthIndex: number): (string | null)[] {
+  const first = toDateKey(new Date(year, monthIndex, 1));
+  const last = toDateKey(new Date(year, monthIndex + 1, 0));
+  const leading = (parseDateKey(first).getDay() + 6) % 7;
+  const cells: (string | null)[] = [...Array(leading).fill(null), ...rangeKeys(first, last)];
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}

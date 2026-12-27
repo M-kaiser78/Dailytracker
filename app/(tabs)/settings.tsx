@@ -103,14 +103,19 @@ export default function SettingsScreen() {
     setSavingReminder(true);
     try {
       if (Platform.OS !== "web") {
-        await Notifications.cancelAllScheduledNotificationsAsync();
+        const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+        const weekly = scheduled.filter((request) => {
+          const data = request.content.data as { daytrackReminderType?: string } | undefined;
+          return data?.daytrackReminderType === "weekly" || request.content.title === "A little reminder";
+        });
+        await Promise.all(weekly.map((request) => Notifications.cancelScheduledNotificationAsync(request.identifier)));
         if (reminderEnabled) {
           const permission = await Notifications.requestPermissionsAsync();
           if (permission.status !== "granted") throw new Error("Allow notifications in Android settings to turn reminders on.");
           if (Platform.OS === "android") await Notifications.setNotificationChannelAsync("daily-reminders", { name: "Daily reminders", importance: AndroidImportance.DEFAULT });
           const [hour, minute] = reminderTime.split(":").map(Number);
           await Promise.all(reminderDays.map((weekday) => Notifications.scheduleNotificationAsync({
-            content: { title: "A little reminder", body: "Take a moment to check in with today." },
+            content: { title: "A little reminder", body: "Take a moment to check in with today.", data: { daytrackReminderType: "weekly" } },
             trigger: buildWeeklyReminderTrigger(
               Platform.OS === "android" ? "android" : "ios",
               weekday,

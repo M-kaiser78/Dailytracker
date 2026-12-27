@@ -107,6 +107,23 @@ export function useSetNote(date: string) {
   });
 }
 
+export function useSetDayReminder(date: string) {
+  const utils = trpc.useUtils();
+  return trpc.tracker.setDayReminder.useMutation({
+    onMutate: async ({ reminderTime }) => {
+      const key = { date };
+      await utils.tracker.day.cancel(key);
+      const previous = utils.tracker.day.getData(key);
+      utils.tracker.day.setData(key, (data) => data ? { ...data, log: { ...data.log, reminderTime } } : data);
+      return { previous, key };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) utils.tracker.day.setData(context.key, context.previous);
+    },
+    onSettled: () => utils.tracker.day.invalidate(),
+  });
+}
+
 export function useAddHabit() {
   const utils = trpc.useUtils();
   return trpc.tracker.addHabit.useMutation({

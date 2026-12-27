@@ -52,7 +52,7 @@ maybe("tracker API against the database", () => {
     const day = await caller.tracker.day({ date: today });
     expect(day.habits.length).toBeGreaterThan(0);
     expect(day.habits.every((h) => !h.done)).toBe(true);
-    expect(day.log).toEqual({ mood: null, moodLabel: null, water: 0, note: null });
+    expect(day.log).toEqual({ mood: null, moodLabel: null, water: 0, note: null, reminderTime: null });
   });
 
   it("toggles habits, tracks streaks and logs mood, water and notes", async () => {
@@ -68,12 +68,13 @@ maybe("tracker API against the database", () => {
     await caller.tracker.setMood({ date: today, mood: 4, moodLabel: "steady" });
     await caller.tracker.setWater({ date: today, water: 5 });
     await caller.tracker.setNote({ date: today, note: "A good day." });
+    await caller.tracker.setDayReminder({ date: today, reminderTime: "18:45" });
 
     const day = await caller.tracker.day({ date: today });
     const checked = day.habits.find((h) => h.id === first.id);
     expect(checked?.done).toBe(true);
     expect(checked?.streak).toEqual({ current: 3, best: 3 });
-    expect(day.log).toEqual({ mood: 4, moodLabel: "steady", water: 5, note: "A good day." });
+    expect(day.log).toEqual({ mood: 4, moodLabel: "steady", water: 5, note: "A good day.", reminderTime: "18:45" });
 
     const past = await caller.tracker.day({ date: addDays(today, -1) });
     expect(past.habits.find((h) => h.id === first.id)?.done).toBe(true);
@@ -107,6 +108,10 @@ maybe("tracker API against the database", () => {
     await caller.tracker.setHabitSchedule({ habitId: first.id, weekdays: [todayWeekday] });
     const scheduled = await caller.tracker.day({ date: today });
     expect(scheduled.habits.find((habit) => habit.id === first.id)).toMatchObject({ weekdays: [todayWeekday], scheduled: true });
+    const nextDate = addDays(today, 1);
+    const nextWeekday = new Date(`${nextDate}T12:00:00`).getDay();
+    expect((await caller.tracker.day({ date: nextDate })).habits.some((habit) => habit.id === first.id)).toBe(false);
+    await expect(caller.tracker.toggleHabit({ habitId: first.id, date: nextDate })).rejects.toMatchObject({ code: "BAD_REQUEST" });
 
     const backup = await caller.tracker.exportData();
     expect(backup.format).toBe("daytrack-backup");

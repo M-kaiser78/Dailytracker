@@ -15,7 +15,7 @@
 All persisted user data is scoped by `userId`.
 
 - `habits` — existing id, userId, name, sortOrder, archived, timestamps; add `weekdays` as a comma-separated list of JavaScript weekdays (0 = Sunday through 6 = Saturday; default all seven). All-seven-days remains backward-compatible for existing habits.
-- `day_logs` — existing local `YYYY-MM-DD` key, mood 1–5, optional label, water count, note, unique per user/date.
+- `day_logs` — local `YYYY-MM-DD` key, mood 1–5, optional label, water count, note, and optional one-off `reminderTime` (`HH:mm`), unique per user/date.
 - `habit_checks` — existing presence row means completed on that local date.
 - `users` — add reminder enabled flag, local reminder time (`HH:mm`), and comma-separated reminder weekdays (0–6), defaulting to disabled and all days. The app syncs preferences, while each device owns the actual notification permission and schedule.
 - Dates are local calendar keys computed with `shared/date.ts`. Habit recurrence/streak math ignores unplanned weekdays; an uncompleted scheduled day breaks the streak. Completion may still be logged on an unplanned day.
@@ -23,13 +23,13 @@ All persisted user data is scoped by `userId`.
 
 ## API (tRPC, protected)
 
-- `tracker.day({ date })` → active habits with weekday schedules, done flag, schedule-aware streaks, and day log.
+- `tracker.day({ date })` → only active habits scheduled for that date (plus relevant archived checked history), weekday schedules, done flag, schedule-aware streaks, and the date's log/reminder.
 - `tracker.range({ from, to })` → daily summaries for history and analytics.
 - `tracker.stats({ days: 7 | 30 | 90 })` → summaries for the selected period and schedule-aware habit streaks.
 - `tracker.addHabit / renameHabit / removeHabit / setHabitSchedule` — account-owned routine management; removal archives.
-- `tracker.toggleHabit({ habitId, date })`, `tracker.setMood`, `tracker.setWater`, `tracker.setNote` — existing per-day logging.
+- `tracker.toggleHabit({ habitId, date })`, `tracker.setMood`, `tracker.setWater`, `tracker.setNote`, `tracker.setDayReminder` — per-date logging; completion is rejected when a habit is not scheduled on that date.
 - `tracker.preferences / setPreferences` — retrieve and update account reminder preferences; local notification scheduling remains in the device app.
-- `tracker.exportData` — read-only complete account export (habits, weekday schedules, day logs, checks, reminder preferences); no cross-account IDs or private auth/session data.
+- `tracker.exportData` — read-only complete account export (habits, weekday schedules, day logs including one-off reminder times, checks, and recurring reminder preferences); no cross-account IDs or private auth/session data.
 - `tracker.coachChat` — protected, user-triggered AI response. The server constructs a compact seven-day summary using only the authenticated account's active habit names/schedules and recent completion, mood, and water aggregates; journal notes and all-time streak data are excluded. It passes a bounded user/assistant transcript to the server-only built-in LLM helper and returns plain text. Each explicit Send/Retry action makes at most one model request; automatic retries and page-load/background calls are disabled.
 
 ## AI Coach
@@ -45,7 +45,7 @@ Four bottom tabs remain: Today, History, Insights, and You/Settings. A `Selected
 
 - The Expo Router custom `LiquidTabBar` renders each destination with its icon above a visible label. It uses an `expo-blur` dark glass surface, a spring-animated blue indicator, and a Gesture Handler pan recognizer; dragging previews slots and gives one light haptic per crossed slot, while release emits the standard preventable `tabPress` event and navigates to that destination.
 
-- Today — local date header, week strip, completion progress, scheduled checklist, mood, water, journal note, plus quick water action.
+- Today — local date header, week strip, completion progress, scheduled-only checklist, mood, water, per-date journal note and one-off local reminder, plus quick water action. A month-picker modal selects any past, current, or future date.
 - History — month calendar, period selector, recent entries, day detail.
 - Insights — 7/30/90-day period selector, completion/mood/water trends, period comparison, best streaks, and an entry point to the optional AI Coach.
 - Coach — user-initiated, session-only chat for routine support; summarizes recent tracker signals without including journal-note text.

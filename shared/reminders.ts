@@ -1,3 +1,5 @@
+import { isValidDateKey, parseDateKey } from "./date";
+
 export type ReminderPlatform = "android" | "ios";
 
 export type WeeklyReminderTrigger<TWeekly extends string, TCalendar extends string> =
@@ -39,4 +41,15 @@ export function buildWeeklyReminderTrigger<TWeekly extends string, TCalendar ext
     return { type: types.weekly, weekday, hour, minute, channelId };
   }
   return { type: types.calendar, weekday, hour, minute, repeats: true };
+}
+
+/** Creates a local Date trigger and rejects malformed or already-passed reminders. */
+export function buildDateReminderTrigger(dateKey: string, time: string, now: Date = new Date()): Date {
+  if (!isValidDateKey(dateKey)) throw new RangeError("Reminder date must be YYYY-MM-DD.");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new RangeError("Reminder time must be HH:mm.");
+  const [hour, minute] = time.split(":").map(Number);
+  const date = parseDateKey(dateKey);
+  date.setHours(hour, minute, 0, 0);
+  if (date.getTime() <= now.getTime()) throw new RangeError("Choose a time in the future.");
+  return date;
 }

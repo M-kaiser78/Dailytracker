@@ -5,14 +5,14 @@ Daily Tracker is an account-backed daily habit and reflection app. User logs and
 ## Account and daily logging
 
 1. **Accounts** — Manus sign-in remains required. Daily logs, habits, habit schedules, and reminder preferences are scoped to the signed-in account and persist across devices.
-2. **Today** — Show the selected local calendar day, week strip, completion progress, habit checklist, mood, water, and notes. Preserve browsing of past days and one-thumb actions.
-3. **Habits and tasks** — Users can add, rename, archive, and check items. A habit has a recurring weekly schedule; all seven days are selected by default. Day schedules guide planning and streak counts, but users may still log completion on an unscheduled day. Archived items remain visible in relevant history.
-4. **Mood, water, and notes** — Preserve the 1–5 mood scale and optional label, water increments and the existing daily goal, plus a per-day journal note.
+2. **Today** — Show the selected local calendar day, week strip, completion progress, scheduled habit checklist, mood, water, notes, and a one-off reminder for that date. A full month calendar from Today lets users choose any past, current, or future date; notes remain available for any selected date. Preserve one-thumb actions.
+3. **Habits and tasks** — Users can add, rename, archive, and check items. A habit has a recurring weekly schedule; all seven days are selected by default. Today lists and allows completion only for active habits scheduled on the selected date; unscheduled habits remain manageable in Settings, and stored history is preserved. Archived items remain visible in relevant history.
+4. **Mood, water, and notes** — Preserve the 1–5 mood scale and optional label, water increments and the existing daily goal, plus a per-day journal note editable by selecting any date in the Today month calendar.
 5. **Streaks** — Calculate current/best streaks over scheduled occurrences, skipping non-scheduled days. An unchecked scheduled day breaks the run; an unchecked current day does not prematurely erase a streak.
 
 ## Reminders and routines
 
-6. **Local reminder** — A user can enable one recurring daily check-in reminder, choose a local time, and choose its weekdays. Preferences sync with the account, then each device schedules its own local Android notification after notification permission is granted. No server heartbeat or push-notification service is required. Respect Android notification permission and system delivery restrictions; show the reminder state clearly when permission is denied.
+6. **Local reminders** — Keep the existing recurring daily check-in reminder with a local time and selected weekdays. Additionally, allow one date-specific reminder per calendar day from Today, with a local time and Android local notification. Date-specific reminder times sync with the account; scheduled notification instances remain device-local. Do not cancel date-specific notifications when recurring reminder preferences are updated. No server heartbeat or push-notification service is required. Respect Android notification permission and system delivery restrictions; show the reminder state clearly when permission is denied.
 7. **Weekly routine** — Each habit can be assigned any combination of weekdays. Routine settings are account-backed and visible in Settings; scheduled completion behavior is consistent across Today, history, streaks, and analytics.
 
 ## Widgets, quick actions, and data portability

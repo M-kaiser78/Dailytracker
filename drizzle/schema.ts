@@ -58,6 +58,7 @@ export const dayLogs = mysqlTable(
     moodLabel: varchar("moodLabel", { length: 64 }),
     water: int("water").default(0).notNull(),
     note: text("note"),
+    reminderTime: varchar("reminderTime", { length: 5 }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   },

@@ -78,7 +78,7 @@ async function getLogsForRange(userId: number, from: string, to: string): Promis
 }
 
 /** Insert-or-update a day log, creating it with defaults when absent. */
-async function patchLog(userId: number, date: string, patch: Partial<Pick<DayLog, "mood" | "moodLabel" | "water" | "note">>) {
+async function patchLog(userId: number, date: string, patch: Partial<Pick<DayLog, "mood" | "moodLabel" | "water" | "note" | "reminderTime">>) {
   const db = await requireDb();
   const [existing] = await db
     .select({ id: dayLogs.id })
@@ -163,7 +163,8 @@ export const trackerRouter = router({
     const active = await listActiveHabits(userId);
 
     // A browsed past day also shows habits that have since been archived but were checked then.
-    let visible = active;
+    const weekday = parseDateKey(input.date).getDay();
+    let visible = active.filter((habit) => parseWeekdays(habit.weekdays).includes(weekday));
     const [log] = await db
       .select()
       .from(dayLogs)
@@ -183,7 +184,7 @@ export const trackerRouter = router({
         .select()
         .from(habits)
         .where(and(eq(habits.userId, userId), inArray(habits.id, archivedDone)));
-      visible = [...active, ...archived];
+      visible = [...visible, ...archived.filter((habit) => parseWeekdays(habit.weekdays).includes(weekday))];
     }
 
     const streaks = await streaksFor(userId, visible, todayKey());
@@ -199,8 +200,8 @@ export const trackerRouter = router({
         streak: streaks.get(h.id) ?? { current: 0, best: 0 },
       })),
       log: log
-        ? { mood: log.mood, moodLabel: log.moodLabel, water: log.water, note: log.note }
-        : { mood: null, moodLabel: null, water: 0, note: null },
+        ? { mood: log.mood, moodLabel: log.moodLabel, water: log.water, note: log.note, reminderTime: log.reminderTime }
+        : { mood: null, moodLabel: null, water: 0, note: null, reminderTime: null },
       waterGoal: WATER_GOAL,
     };
   }),
@@ -355,7 +356,7 @@ export const trackerRouter = router({
       profile: user ? { name: user.name, email: user.email } : null,
       reminderPreferences: user ? { enabled: user.reminderEnabled, time: user.reminderTime, weekdays: parseWeekdays(user.reminderWeekdays) } : null,
       habits: allHabits.map(({ id, name, weekdays, archived, sortOrder, createdAt }) => ({ id, name, weekdays: parseWeekdays(weekdays), archived, sortOrder, createdAt })),
-      dayLogs: logs.map(({ date, mood, moodLabel, water, note }) => ({ date, mood, moodLabel, water, note })),
+      dayLogs: logs.map(({ date, mood, moodLabel, water, note, reminderTime }) => ({ date, mood, moodLabel, water, note, reminderTime })),
       habitChecks: checks.map(({ habitId, date }) => ({ habitId, date })),
     };
   }),
@@ -402,6 +403,9 @@ export const trackerRouter = router({
     .input(z.object({ habitId: z.number().int(), date: dateKey }))
     .mutation(async ({ ctx, input }) => {
       const habit = await getOwnedHabit(ctx.user.id, input.habitId);
+      if (!parseWeekdays(habit.weekdays).includes(parseDateKey(input.date).getDay())) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This habit is not scheduled for that day." });
+      }
       const db = await requireDb();
       const where = and(
         eq(habitChecks.habitId, habit.id),
@@ -441,6 +445,13 @@ export const trackerRouter = router({
     .input(z.object({ date: dateKey, note: z.string().max(4000) }))
     .mutation(async ({ ctx, input }) => {
       await patchLog(ctx.user.id, input.date, { note: input.note });
+      return { ok: true } as const;
+    }),
+
+  setDayReminder: protectedProcedure
+    .input(z.object({ date: dateKey, reminderTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      await patchLog(ctx.user.id, input.date, { reminderTime: input.reminderTime });
       return { ok: true } as const;
     }),
 });

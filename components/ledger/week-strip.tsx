@@ -1,4 +1,5 @@
 import Svg, { Circle, G } from "react-native-svg";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { IconButton } from "@/components/ledger/primitives";
@@ -13,11 +14,13 @@ export function WeekStrip({
   today,
   summaries,
   onSelect,
+  onOpenCalendar,
 }: {
   date: string;
   today: string;
   summaries: Map<string, { done: number; total: number }>;
   onSelect: (key: string) => void;
+  onOpenCalendar: () => void;
 }) {
   const p = usePalette();
   const days = weekDays(date);
@@ -33,7 +36,10 @@ export function WeekStrip({
   return (
     <View>
       <View style={styles.header}>
-        <Text style={[styles.month, { color: p.muted, fontFamily: p.display.medium }]}>{monthLabel}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Open ${monthLabel} calendar`} onPress={onOpenCalendar} style={styles.monthButton}>
+          <Text style={[styles.month, { color: p.muted, fontFamily: p.display.medium }]}>{monthLabel}</Text>
+          <MaterialIcons name="calendar-month" size={15} color={p.primary} />
+        </Pressable>
         <View style={styles.arrows}>
           <IconButton
             name="chevron-left"
@@ -122,6 +128,7 @@ export function WeekStrip({
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 5 },
+  monthButton: { minHeight: 32, flexDirection: "row", alignItems: "center", gap: 6 },
   month: { fontSize: 12, fontWeight: "600", letterSpacing: 0.25 },
   arrows: { flexDirection: "row", gap: 6 },
   row: { flexDirection: "row", justifyContent: "space-between" },
