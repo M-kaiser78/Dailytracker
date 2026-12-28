@@ -7,13 +7,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
     name: Build release APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_API_BASE_URL: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
 
     steps:
       - name: Check out source
@@ -38,6 +41,17 @@ jobs:
       - name: Install Android SDK components
         run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Validate app runtime configuration
+        run: |
+          if [ -z "$EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY" ]; then
+            echo "::error::Set the EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY repository variable in GitHub Actions."
+            exit 1
+          fi
+          if [ -z "$EXPO_PUBLIC_API_BASE_URL" ]; then
+            echo "::error::Set the EXPO_PUBLIC_API_BASE_URL repository variable in GitHub Actions."
+            exit 1
+          fi
+
       - name: Install npm dependencies
         run: npm install
 
@@ -55,3 +69,13 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish APK to GitHub pre-release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: daytrack-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          name: Daytrack APK build ${{ github.run_number }}
+          prerelease: true
+          files: android/app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
