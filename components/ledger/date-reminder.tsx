@@ -8,7 +8,7 @@ import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
 import { REMINDER_CHANNEL_ID, requestReminderPermissions } from "@/lib/reminder-notifications";
 import { formatShort } from "@/shared/date";
-import { buildDateReminderTrigger } from "@/shared/reminders";
+import { buildDateReminderTrigger, formatReminderTimeInput } from "@/shared/reminders";
 
 const isDateReminder = (request: Notifications.NotificationRequest, date: string, time?: string) => {
   const data = request.content.data as { daytrackReminderType?: string; date?: string; time?: string } | undefined;
@@ -119,8 +119,8 @@ export function DateReminder({
         <TextInput
           accessibilityLabel="Reminder time in 24-hour format"
           value={time}
-          onChangeText={(next) => setDraft({ date, time: next })}
-          keyboardType="numbers-and-punctuation"
+          onChangeText={(next) => setDraft({ date, time: formatReminderTimeInput(next) })}
+          keyboardType="numeric"
           maxLength={5}
           placeholder="17:30"
           placeholderTextColor={p.muted}
