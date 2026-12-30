@@ -1,6 +1,6 @@
 import { useHostedAuth } from "@clerk/expo/hosted-auth";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ClerkWebSignIn } from "@/components/clerk-web-sign-in";
 import { LedgerCard, Wordmark } from "@/components/ledger/primitives";
@@ -23,14 +23,16 @@ function LoadingPaper() {
 
 function LoginScreen({
   busy,
+  busyMode,
   error,
-  isAndroid,
   onSignIn,
+  onSignUp,
 }: {
   busy: boolean;
+  busyMode: "sign-in" | "sign-up" | null;
   error: string | null;
-  isAndroid: boolean;
   onSignIn: () => void;
+  onSignUp: () => void;
 }) {
   const p = usePalette();
   return (
@@ -49,15 +51,31 @@ function LoginScreen({
           <View style={{ marginTop: 8, gap: 14 }}>
             {Platform.OS === "web" ? (
               <ClerkWebSignIn />
-            ) : busy ? (
-              <View style={styles.signInProgress} accessibilityLiveRegion="polite">
-                <ActivityIndicator color={p.primary} />
-                <Text style={[styles.fine, { color: p.muted }]}>Opening secure account sign-in…</Text>
-              </View>
             ) : (
-              <Text accessibilityRole="button" onPress={onSignIn} style={[styles.nativeButton, { backgroundColor: p.primary }]}>
-                {isAndroid ? "Try account sign-in again" : "Sign in"}
-              </Text>
+              <>
+                {busy ? (
+                  <View style={styles.signInProgress} accessibilityLiveRegion="polite">
+                    <ActivityIndicator color={p.primary} />
+                    <Text style={[styles.fine, { color: p.muted }]}>Opening secure account {busyMode === "sign-up" ? "sign-up" : "sign-in"}…</Text>
+                  </View>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={onSignIn}
+                  style={[styles.nativeButton, { backgroundColor: p.primary, opacity: busy ? 0.6 : 1 }]}
+                >
+                  <Text style={styles.nativeButtonText}>Sign in</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={onSignUp}
+                  style={[styles.secondaryButton, { borderColor: p.primary, opacity: busy ? 0.6 : 1 }]}
+                >
+                  <Text style={[styles.secondaryButtonText, { color: p.primary }]}>Create account</Text>
+                </Pressable>
+              </>
             )}
             {error ? <Text style={[styles.error, { color: p.error }]}>{error}</Text> : null}
             {Platform.OS !== "web" ? (
@@ -72,42 +90,40 @@ function LoginScreen({
   );
 }
 
-/** Uses Clerk for app sign-in; Android opens hosted sign-in automatically on a signed-out launch. */
+/** Uses Clerk's hosted Account Portal for native sign-in and sign-up. */
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const { startHostedAuth } = useHostedAuth();
-  const [autoSignInAttempted, setAutoSignInAttempted] = useState(false);
   const [signInBusy, setSignInBusy] = useState(false);
+  const [busyMode, setBusyMode] = useState<"sign-in" | "sign-up" | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
 
-  const openSignIn = useCallback(async () => {
+  const openAuth = useCallback(async (mode: "sign-in" | "sign-up") => {
     setSignInError(null);
     setSignInBusy(true);
+    setBusyMode(mode);
     try {
-      const result = await startHostedAuth({ mode: "sign-in" });
-      setSignInBusy(false);
-      if (!result.createdSessionId) setSignInError("Sign-in was closed before it finished. Try again when you’re ready.");
+      const result = await startHostedAuth({ mode });
+      if (!result.createdSessionId) {
+        setSignInError(`${mode === "sign-up" ? "Sign-up" : "Sign-in"} was closed before it finished. Try again when you’re ready.`);
+      }
     } catch {
+      setSignInError(`Couldn't open account ${mode === "sign-up" ? "sign-up" : "sign-in"}. Check your connection and try again.`);
+    } finally {
       setSignInBusy(false);
-      setSignInError("Couldn't open secure account sign-in. Please try again.");
+      setBusyMode(null);
     }
   }, [startHostedAuth]);
 
-  useEffect(() => {
-    if (Platform.OS !== "android" || loading || user || autoSignInAttempted) return;
-    setAutoSignInAttempted(true);
-    void openSignIn();
-  }, [autoSignInAttempted, loading, openSignIn, user]);
-
   if (loading) return <LoadingPaper />;
   if (!user) {
-    const launchingAutomatically = Platform.OS === "android" && !autoSignInAttempted;
     return (
       <LoginScreen
-        busy={signInBusy || launchingAutomatically}
+        busy={signInBusy}
+        busyMode={busyMode}
         error={signInError}
-        isAndroid={Platform.OS === "android"}
-        onSignIn={() => void openSignIn()}
+        onSignIn={() => void openAuth("sign-in")}
+        onSignUp={() => void openAuth("sign-up")}
       />
     );
   }
@@ -119,7 +135,10 @@ const styles = StyleSheet.create({
   loginCard: { gap: 18, padding: 26, borderRadius: 30 },
   loadingSurface: { alignItems: "center", padding: 28, borderRadius: 28, minWidth: 220 },
   signInProgress: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  nativeButton: { overflow: "hidden", borderRadius: 18, paddingHorizontal: 20, paddingVertical: 14, color: "#FFFFFF", textAlign: "center", fontWeight: "700" },
+  nativeButton: { overflow: "hidden", borderRadius: 18, paddingHorizontal: 20, paddingVertical: 14 },
+  nativeButtonText: { color: "#FFFFFF", textAlign: "center", fontWeight: "700" },
+  secondaryButton: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 20, paddingVertical: 13 },
+  secondaryButtonText: { textAlign: "center", fontWeight: "700" },
   tagline: { fontSize: 22, marginTop: 10 },
   date: { fontSize: 12, fontWeight: "600", letterSpacing: 1.4, textTransform: "uppercase" },
   body: { fontSize: 16, lineHeight: 24, marginTop: 24 },
