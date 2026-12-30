@@ -1,6 +1,5 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Notifications from "expo-notifications";
-import { AndroidImportance } from "expo-notifications";
 import { useRef, useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
@@ -23,6 +22,7 @@ import { useThemeContext } from "@/lib/theme-provider";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
 import { buildWeeklyReminderTrigger } from "@/shared/reminders";
+import { REMINDER_CHANNEL_ID, requestReminderPermissions } from "@/lib/reminder-notifications";
 
 const WEEK = ["S", "M", "T", "W", "T", "F", "S"];
 
@@ -100,6 +100,7 @@ export default function SettingsScreen() {
     setSavingReminder(true);
     try {
       if (Platform.OS !== "web") {
+        if (reminderEnabled) await requestReminderPermissions();
         const scheduled = await Notifications.getAllScheduledNotificationsAsync();
         const weekly = scheduled.filter((request) => {
           const data = request.content.data as { daytrackReminderType?: string } | undefined;
@@ -107,9 +108,6 @@ export default function SettingsScreen() {
         });
         await Promise.all(weekly.map((request) => Notifications.cancelScheduledNotificationAsync(request.identifier)));
         if (reminderEnabled) {
-          const permission = await Notifications.requestPermissionsAsync();
-          if (permission.status !== "granted") throw new Error("Allow notifications in Android settings to turn reminders on.");
-          if (Platform.OS === "android") await Notifications.setNotificationChannelAsync("daily-reminders", { name: "Daily reminders", importance: AndroidImportance.DEFAULT });
           const [hour, minute] = reminderTime.split(":").map(Number);
           await Promise.all(reminderDays.map((weekday) => Notifications.scheduleNotificationAsync({
             content: { title: "A little reminder", body: "Take a moment to check in with today.", data: { daytrackReminderType: "weekly" } },
@@ -122,7 +120,7 @@ export default function SettingsScreen() {
                 weekly: Notifications.SchedulableTriggerInputTypes.WEEKLY,
                 calendar: Notifications.SchedulableTriggerInputTypes.CALENDAR,
               },
-              "daily-reminders",
+              REMINDER_CHANNEL_ID,
             ),
           })));
         }
