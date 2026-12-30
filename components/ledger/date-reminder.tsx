@@ -1,16 +1,15 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Notifications from "expo-notifications";
-import { AndroidImportance } from "expo-notifications";
 import { useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { LedgerCard } from "@/components/ledger/primitives";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
+import { REMINDER_CHANNEL_ID, requestReminderPermissions } from "@/lib/reminder-notifications";
 import { formatShort } from "@/shared/date";
 import { buildDateReminderTrigger } from "@/shared/reminders";
 
-const CHANNEL = "daily-reminders";
 const isDateReminder = (request: Notifications.NotificationRequest, date: string, time?: string) => {
   const data = request.content.data as { daytrackReminderType?: string; date?: string; time?: string } | undefined;
   return data?.daytrackReminderType === "date" && data.date === date && (time === undefined || data.time === time);
@@ -52,14 +51,7 @@ export function DateReminder({
 
     let identifier: string | undefined;
     try {
-      const permission = await Notifications.requestPermissionsAsync();
-      if (permission.status !== "granted") throw new Error("Allow notifications in Android settings to schedule a reminder.");
-      if (Platform.OS === "android") {
-        await Notifications.setNotificationChannelAsync(CHANNEL, {
-          name: "Daily reminders",
-          importance: AndroidImportance.DEFAULT,
-        });
-      }
+      await requestReminderPermissions();
       const cleanTime = time.trim();
       identifier = await Notifications.scheduleNotificationAsync({
         content: {
@@ -67,7 +59,7 @@ export function DateReminder({
           body: `A little reminder for ${cleanTime}.`,
           data: { daytrackReminderType: "date", date, time: cleanTime },
         },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger, channelId: CHANNEL },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger, channelId: REMINDER_CHANNEL_ID },
       });
       await onSave([...times, cleanTime].sort());
       setDraft({ date, time: "" });
