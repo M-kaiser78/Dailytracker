@@ -9,7 +9,7 @@ import { GhostButton, HDivider, IconButton, LedgerCard, PageHeading, SectionLabe
 import { useSelectedDate } from "@/context/selected-date";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
-import { trpc } from "@/lib/trpc";
+import { useTrackerRange } from "@/hooks/use-tracker";
 import {
   addDays,
   formatLong,
@@ -32,8 +32,8 @@ export default function HistoryScreen() {
 
   const monthStart = toDateKey(new Date(cursor.year, cursor.month, 1));
   const monthEnd = toDateKey(new Date(cursor.year, cursor.month + 1, 0));
-  const month = trpc.tracker.range.useQuery({ from: monthStart, to: monthEnd });
-  const recent = trpc.tracker.range.useQuery({ from: addDays(today, 1 - recentDays), to: today });
+  const month = useTrackerRange(monthStart, monthEnd);
+  const recent = useTrackerRange(addDays(today, 1 - recentDays), today);
 
   const byDate = useMemo(() => new Map(month.data?.map((d) => [d.date, d])), [month.data]);
   const cells = useMemo(() => buildCells(monthStart, monthEnd), [monthStart, monthEnd]);

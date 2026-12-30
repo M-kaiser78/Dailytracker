@@ -1,4 +1,4 @@
-/** Pure tracker logic shared by the API server and app. */
+/** Pure tracker logic shared across the local app. */
 import { addDays, parseDateKey } from "./date";
 
 export const WATER_GOAL = 8;

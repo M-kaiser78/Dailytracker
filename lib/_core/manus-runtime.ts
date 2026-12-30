@@ -5,7 +5,7 @@
  * 1. initManusRuntime() called
  * 2. Send 'appDevServerReady' to parent to signal app is ready
  *
- * User will manually login via the app's login page - no automatic cookie injection.
+ * The app uses this bridge only for preview readiness and web safe-area updates.
  */
 
 import { Platform } from "react-native";

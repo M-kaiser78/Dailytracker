@@ -21,7 +21,7 @@ export function MoodPicker({
   const [label, setLabel] = useState(moodLabel ?? "");
   const [lastMoodLabel, setLastMoodLabel] = useState(moodLabel);
 
-  // Adopt server-side changes during render.
+  // Adopt persisted changes during render.
   if (moodLabel !== lastMoodLabel) {
     setLastMoodLabel(moodLabel);
     setLabel(moodLabel ?? "");

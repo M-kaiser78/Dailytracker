@@ -1,1 +1,0 @@
-ALTER TABLE `day_logs` ADD `reminderTime` varchar(5);

@@ -19,7 +19,7 @@ export function NotesEditor({
   const [lastValue, setLastValue] = useState(value);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Adopt server-side changes (e.g. switching days) during render.
+  // Adopt persisted changes (e.g. switching days) during render.
   if (value !== lastValue) {
     setLastValue(value);
     setText(value);

@@ -4,7 +4,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native
 import { GlassSurface } from "@/components/ledger/glass";
 import { usePalette } from "@/lib/palette";
 
-export type ConfirmationIcon = "delete-outline" | "logout" | "warning-amber";
+export type ConfirmationIcon = "delete-outline" | "warning-amber";
 
 export type ConfirmationRequest = {
   title: string;
