@@ -8,32 +8,35 @@ import { ScreenContainer } from "@/components/screen-container";
 import { ConfirmationDialog, type ConfirmationIcon, type ConfirmationRequest } from "@/components/ledger/confirmation-dialog";
 import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow } from "@/components/ledger/habit-list";
-import { DaytrackMark, GhostButton, HDivider, LedgerCard, PageHeading, SectionLabel } from "@/components/ledger/primitives";
+import { DaytrackMark, HDivider, LedgerCard, PageHeading, SectionLabel } from "@/components/ledger/primitives";
 import { useSelectedDate } from "@/context/selected-date";
-import { useAuth } from "@/hooks/use-auth";
-import { useAddHabit, useRemoveHabit, useRenameHabit, useTrackerDay } from "@/hooks/use-tracker";
+import {
+  useAddHabit,
+  useRemoveHabit,
+  useRenameHabit,
+  useSetHabitSchedule,
+  useSetPreferences,
+  useTrackerDay,
+  useTrackerPreferences,
+} from "@/hooks/use-tracker";
 import { useThemeContext } from "@/lib/theme-provider";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
-import { trpc } from "@/lib/trpc";
 import { buildWeeklyReminderTrigger } from "@/shared/reminders";
 
 const WEEK = ["S", "M", "T", "W", "T", "F", "S"];
 
 export default function SettingsScreen() {
   const p = usePalette();
-  const { user, logout } = useAuth();
   const { today } = useSelectedDate();
   const { colorScheme, setColorScheme } = useThemeContext();
   const day = useTrackerDay(today);
   const addHabit = useAddHabit();
   const renameHabit = useRenameHabit();
   const removeHabit = useRemoveHabit();
-  const preferences = trpc.tracker.preferences.useQuery();
-  const updatePreferences = trpc.tracker.setPreferences.useMutation();
-  const updateSchedule = trpc.tracker.setHabitSchedule.useMutation();
-  const backup = trpc.tracker.exportData.useQuery(undefined, { enabled: false });
-  const utils = trpc.useUtils();
+  const preferences = useTrackerPreferences();
+  const updatePreferences = useSetPreferences();
+  const updateSchedule = useSetHabitSchedule();
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [confirmation, setConfirmation] = useState<ConfirmationRequest | null>(null);
@@ -72,7 +75,6 @@ export default function SettingsScreen() {
   };
 
   const habits = (day.data?.habits ?? []).filter((h) => !h.archived);
-  const initial = (user?.name ?? user?.email ?? "?").trim().charAt(0).toUpperCase();
 
   const saveRename = async (habitId: number) => {
     const name = editName.trim();
@@ -88,11 +90,6 @@ export default function SettingsScreen() {
       "delete-outline",
     );
     if (ok) removeHabit.mutate({ habitId });
-  };
-
-  const signOut = async () => {
-    const ok = await confirmAsync("Sign out?", "Your logs stay safe on your account.", "Sign out", "logout");
-    if (ok) await logout();
   };
 
   const saveReminder = async () => {
@@ -139,57 +136,12 @@ export default function SettingsScreen() {
     }
   };
 
-  const exportBackup = async () => {
-    try {
-      const result = await backup.refetch();
-      if (!result.data) throw new Error("No backup data was returned.");
-      const filename = `daytrack-backup-${today}.json`;
-      const contents = JSON.stringify(result.data, null, 2);
-      if (Platform.OS === "web") {
-        const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = filename;
-        anchor.click();
-        URL.revokeObjectURL(url);
-      } else {
-        const [{ File, Paths }, Sharing] = await Promise.all([import("expo-file-system"), import("expo-sharing")]);
-        const file = new File(Paths.cache, filename);
-        file.create({ intermediates: true, overwrite: true });
-        await file.write(contents);
-        if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { dialogTitle: "Export Daytrack backup", mimeType: "application/json" });
-        else Alert.alert("Backup saved", file.uri);
-      }
-    } catch (error) {
-      Alert.alert("Export failed", error instanceof Error ? error.message : "Try again.");
-    }
-  };
-
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <PageHeading title="You" subtitle="Your account and daily routine." />
+        <PageHeading title="You" subtitle="Your daily routine and preferences." />
 
         <View style={{ height: 20 }} />
-        <LedgerCard>
-          <View style={styles.profile}>
-            <View style={[styles.avatar, { backgroundColor: p.primary }]}>
-              <Text style={[styles.avatarText, { fontFamily: p.display.semibold }]}>{initial}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: p.foreground, fontSize: 18, fontFamily: p.display.medium }} numberOfLines={1}>
-                {user?.name ?? "Signed in"}
-              </Text>
-              {user?.email ? (
-                <Text style={{ color: p.muted, fontSize: 13 }} numberOfLines={1}>
-                  {user.email}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        </LedgerCard>
-
-        <View style={{ height: 32 }} />
         <SectionLabel label="Your habits & tasks" />
         <LedgerCard marginRule>
           <View style={{ paddingLeft: 12 }}>
@@ -251,7 +203,7 @@ export default function SettingsScreen() {
                       const active = habit.weekdays.includes(weekday);
                       return <Pressable key={weekday} accessibilityRole="checkbox" accessibilityLabel={`${habit.name}, ${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][weekday]}`} accessibilityState={{ checked: active }} onPress={() => {
                         const next = active ? habit.weekdays.filter((day) => day !== weekday) : [...habit.weekdays, weekday].sort();
-                        if (next.length) updateSchedule.mutate({ habitId: habit.id, weekdays: next }, { onSuccess: () => utils.tracker.day.invalidate() });
+                        if (next.length) updateSchedule.mutate({ habitId: habit.id, weekdays: next });
                       }} style={[styles.dayDot, { backgroundColor: active ? p.primary : p.glassFill, borderColor: active ? p.primary : p.glassBorder }]}><Text style={{ color: active ? "#FFFFFF" : p.muted, fontSize: 12, fontWeight: "600" }}>{label}</Text></Pressable>;
                     })}
                   </View>
@@ -290,14 +242,6 @@ export default function SettingsScreen() {
           <WeekdaySelector values={reminderDays} onChange={setReminderDays} p={p} />
           <Pressable disabled={savingReminder} onPress={saveReminder} style={[styles.saveReminder, { backgroundColor: p.primary, borderColor: p.glassHighlight, opacity: savingReminder ? 0.6 : 1 }]}><Text style={{ color: "#FFFFFF", fontWeight: "600" }}>{savingReminder ? "Saving…" : "Save reminder"}</Text></Pressable>
           {Platform.OS === "web" ? <Text style={{ color: p.muted, fontSize: 12, marginTop: 10 }}>Open the Android app to schedule device notifications.</Text> : null}
-        </LedgerCard>
-
-        <View style={{ height: 32 }} />
-        <SectionLabel label="Data & backup" />
-        <LedgerCard>
-          <Text style={{ color: p.foreground, fontSize: 15, fontWeight: "600" }}>Download your data</Text>
-          <Text style={{ color: p.muted, fontSize: 13, lineHeight: 19, marginTop: 4, marginBottom: 14 }}>Export habits, schedules, check-ins, daily logs and reminder preferences as JSON. This backup is read-only and can’t be restored in-app yet.</Text>
-          <GhostButton label="Export JSON backup" icon="file-download" onPress={exportBackup} />
         </LedgerCard>
 
         <View style={{ height: 32 }} />
@@ -341,13 +285,9 @@ export default function SettingsScreen() {
         <LedgerCard style={styles.about}>
           <DaytrackMark size={26} />
           <Text style={{ color: p.muted, fontSize: 14, lineHeight: 21 }}>
-            Daytrack keeps your habits, schedules, mood, water and notes together. Account data syncs across devices; reminders are local to this device. Build 3.0.
+            Daytrack keeps your habits, schedules, mood, water, notes and reminders on this device. Data is not synced to an account or backed up online. Build 3.0.
           </Text>
         </LedgerCard>
-
-        <View style={{ marginTop: 28 }}>
-          <GhostButton label="Sign out" icon="logout" tone="muted" onPress={signOut} />
-        </View>
       </ScrollView>
       <ConfirmationDialog
         request={confirmation}
@@ -360,9 +300,6 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
-  profile: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#FFFDF8", fontSize: 22 },
   manageRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14 },
   input: { flex: 1, fontSize: 16, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth * 2 },
   iconHit: { padding: 2 },

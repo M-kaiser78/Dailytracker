@@ -1,5 +1,3 @@
-// Load environment variables with proper priority (system > .env)
-import "./scripts/load-env.js";
 import type { ExpoConfig } from "expo/config";
 
 // Bundle ID format: space.manus.<project_name_dots>.<timestamp>
@@ -38,18 +36,11 @@ const env = {
   androidPackage: bundleId,
 };
 
-// Only browser-safe values are serialized into native and web bundles.
-const publicRuntime = {
-  clerkPublishableKey: process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "",
-  apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
-};
-
 const config: ExpoConfig & { logoUrl: string } = {
   logoUrl: "./assets/images/icon.png",
   name: env.appName,
   slug: env.appSlug,
   version: "3.0.0",
-  extra: publicRuntime,
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: env.scheme,
@@ -95,10 +86,7 @@ const config: ExpoConfig & { logoUrl: string } = {
     "expo-asset",
     "expo-router",
     "expo-image",
-    "expo-sharing",
     "expo-notifications",
-    "expo-secure-store",
-    "@clerk/expo",
     "expo-status-bar",
     [
       "expo-widgets",

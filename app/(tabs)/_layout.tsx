@@ -4,7 +4,6 @@ import { Tabs } from "expo-router/js-tabs";
 import { useRef, type ComponentRef } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AuthGate } from "@/components/auth-gate";
 import { GlassBackdropContext } from "@/components/ledger/glass";
 import { LiquidTabBar } from "@/components/ledger/liquid-tab-bar";
 import { SelectedDateProvider } from "@/context/selected-date";
@@ -27,55 +26,53 @@ export default function TabLayout() {
         </View>
       </BlurTargetView>
       <GlassBackdropContext.Provider value={backdropRef}>
-        <AuthGate>
-          <SelectedDateProvider>
-            <Tabs
-              tabBar={(props) => <LiquidTabBar {...props} />}
-              screenOptions={{ headerShown: false }}
-            >
-              <Tabs.Screen
-                name="index"
-                options={{
-                  title: "Today",
-                  tabBarAccessibilityLabel: "Today",
-                  tabBarIcon: ({ color }) => (
-                    <MaterialIcons name="wb-sunny" size={20} color={color as string} />
-                  ),
-                }}
-              />
-              <Tabs.Screen
-                name="history"
-                options={{
-                  title: "History",
-                  tabBarAccessibilityLabel: "History",
-                  tabBarIcon: ({ color }) => (
-                    <MaterialIcons name="calendar-month" size={20} color={color as string} />
-                  ),
-                }}
-              />
-              <Tabs.Screen
-                name="insights"
-                options={{
-                  title: "Insights",
-                  tabBarAccessibilityLabel: "Insights",
-                  tabBarIcon: ({ color }) => (
-                    <MaterialIcons name="insights" size={20} color={color as string} />
-                  ),
-                }}
-              />
-              <Tabs.Screen
-                name="settings"
-                options={{
-                  title: "You",
-                  tabBarAccessibilityLabel: "You",
-                  tabBarIcon: ({ color }) => (
-                    <MaterialIcons name="person-outline" size={20} color={color as string} />
-                  ),
-                }}
-              />
-            </Tabs>
-          </SelectedDateProvider>
-        </AuthGate>
+        <SelectedDateProvider>
+          <Tabs
+            tabBar={(props) => <LiquidTabBar {...props} />}
+            screenOptions={{ headerShown: false }}
+          >
+            <Tabs.Screen
+              name="index"
+              options={{
+                title: "Today",
+                tabBarAccessibilityLabel: "Today",
+                tabBarIcon: ({ color }) => (
+                  <MaterialIcons name="wb-sunny" size={20} color={color as string} />
+                ),
+              }}
+            />
+            <Tabs.Screen
+              name="history"
+              options={{
+                title: "History",
+                tabBarAccessibilityLabel: "History",
+                tabBarIcon: ({ color }) => (
+                  <MaterialIcons name="calendar-month" size={20} color={color as string} />
+                ),
+              }}
+            />
+            <Tabs.Screen
+              name="insights"
+              options={{
+                title: "Insights",
+                tabBarAccessibilityLabel: "Insights",
+                tabBarIcon: ({ color }) => (
+                  <MaterialIcons name="insights" size={20} color={color as string} />
+                ),
+              }}
+            />
+            <Tabs.Screen
+              name="settings"
+              options={{
+                title: "You",
+                tabBarAccessibilityLabel: "You",
+                tabBarIcon: ({ color }) => (
+                  <MaterialIcons name="person-outline" size={20} color={color as string} />
+                ),
+              }}
+            />
+          </Tabs>
+        </SelectedDateProvider>
       </GlassBackdropContext.Provider>
     </View>
   );

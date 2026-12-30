@@ -1,158 +1,114 @@
-import { trpc } from "@/lib/trpc";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  addHabit,
+  getPreferences,
+  getTrackerDay,
+  getTrackerRange,
+  getTrackerStats,
+  setDayLog,
+  setPreferences,
+  toggleHabit,
+  updateHabit,
+} from "@/lib/local-tracker";
+
+function useInvalidateTracker() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: ["tracker"] });
+}
 
 export function useTrackerDay(date: string) {
-  return trpc.tracker.day.useQuery({ date }, { staleTime: 15_000 });
+  return useQuery({ queryKey: ["tracker", "day", date], queryFn: () => getTrackerDay(date), staleTime: 15_000 });
 }
 
-export function useToggleHabit(date: string) {
-  const utils = trpc.useUtils();
-  return trpc.tracker.toggleHabit.useMutation({
-    onMutate: async ({ habitId }) => {
-      const key = { date };
-      await utils.tracker.day.cancel(key);
-      const previous = utils.tracker.day.getData(key);
-      utils.tracker.day.setData(key, (data) =>
-        data
-          ? {
-              ...data,
-              habits: data.habits.map((h) => (h.id === habitId ? { ...h, done: !h.done } : h)),
-            }
-          : data,
-      );
-      return { previous, key };
-    },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.previous) utils.tracker.day.setData(ctx.key, ctx.previous);
-    },
-    onSettled: () => {
-      utils.tracker.day.invalidate();
-      utils.tracker.range.invalidate();
-      utils.tracker.stats.invalidate();
-    },
+export function useTrackerRange(from: string, to: string) {
+  return useQuery({ queryKey: ["tracker", "range", from, to], queryFn: () => getTrackerRange(from, to) });
+}
+
+export function useTrackerStats(days: 7 | 30 | 90) {
+  return useQuery({ queryKey: ["tracker", "stats", days], queryFn: () => getTrackerStats(days) });
+}
+
+export function useTrackerPreferences() {
+  return useQuery({ queryKey: ["tracker", "preferences"], queryFn: getPreferences });
+}
+
+export function useToggleHabit() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ habitId, date }: { habitId: number; date: string }) => toggleHabit(habitId, date),
+    onSuccess: invalidate,
   });
 }
 
-export function useSetWater(date: string) {
-  const utils = trpc.useUtils();
-  return trpc.tracker.setWater.useMutation({
-    onMutate: async ({ water }) => {
-      const key = { date };
-      await utils.tracker.day.cancel(key);
-      const previous = utils.tracker.day.getData(key);
-      utils.tracker.day.setData(key, (data) => (data ? { ...data, log: { ...data.log, water } } : data));
-      return { previous, key };
-    },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.previous) utils.tracker.day.setData(ctx.key, ctx.previous);
-    },
-    onSuccess: () => {
-      utils.tracker.range.invalidate();
-      utils.tracker.stats.invalidate();
-    },
-    onSettled: () => {
-      utils.tracker.day.invalidate();
-    },
+export function useSetWater() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ date, water }: { date: string; water: number }) => setDayLog(date, { water }),
+    onSuccess: invalidate,
   });
 }
 
-export function useSetMood(date: string) {
-  const utils = trpc.useUtils();
-  return trpc.tracker.setMood.useMutation({
-    onMutate: async ({ mood, moodLabel }) => {
-      const key = { date };
-      await utils.tracker.day.cancel(key);
-      const previous = utils.tracker.day.getData(key);
-      utils.tracker.day.setData(key, (data) =>
-        data
-          ? {
-              ...data,
-              log: {
-                ...data.log,
-                mood,
-                moodLabel: mood === null ? null : (moodLabel ?? data.log.moodLabel ?? null),
-              },
-            }
-          : data,
-      );
-      return { previous, key };
-    },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.previous) utils.tracker.day.setData(ctx.key, ctx.previous);
-    },
-    onSettled: () => {
-      utils.tracker.day.invalidate();
-      utils.tracker.range.invalidate();
-      utils.tracker.stats.invalidate();
-    },
+export function useSetMood() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ date, mood, moodLabel }: { date: string; mood: number | null; moodLabel?: string | null }) =>
+      setDayLog(date, { mood, moodLabel: mood === null ? null : moodLabel ?? null }),
+    onSuccess: invalidate,
   });
 }
 
-export function useSetNote(date: string) {
-  const utils = trpc.useUtils();
-  return trpc.tracker.setNote.useMutation({
-    onMutate: async ({ note }) => {
-      const key = { date };
-      await utils.tracker.day.cancel(key);
-      const previous = utils.tracker.day.getData(key);
-      utils.tracker.day.setData(key, (data) => (data ? { ...data, log: { ...data.log, note } } : data));
-      return { previous, key };
-    },
-    onError: (_err, _vars, ctx) => {
-      if (ctx?.previous) utils.tracker.day.setData(ctx.key, ctx.previous);
-    },
-    onSettled: () => {
-      utils.tracker.day.invalidate();
-      utils.tracker.range.invalidate();
-    },
+export function useSetNote() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ date, note }: { date: string; note: string | null }) => setDayLog(date, { note }),
+    onSuccess: invalidate,
   });
 }
 
-export function useSetDayReminder(date: string) {
-  const utils = trpc.useUtils();
-  return trpc.tracker.setDayReminder.useMutation({
-    onMutate: async ({ reminderTime }) => {
-      const key = { date };
-      await utils.tracker.day.cancel(key);
-      const previous = utils.tracker.day.getData(key);
-      utils.tracker.day.setData(key, (data) => data ? { ...data, log: { ...data.log, reminderTime } } : data);
-      return { previous, key };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) utils.tracker.day.setData(context.key, context.previous);
-    },
-    onSettled: () => utils.tracker.day.invalidate(),
+export function useSetDayReminders() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ date, reminderTimes }: { date: string; reminderTimes: string[] }) =>
+      setDayLog(date, { reminderTimes: [...new Set(reminderTimes)].sort() }),
+    onSuccess: invalidate,
   });
 }
 
 export function useAddHabit() {
-  const utils = trpc.useUtils();
-  return trpc.tracker.addHabit.useMutation({
-    onSettled: () => {
-      utils.tracker.day.invalidate();
-      utils.tracker.range.invalidate();
-      utils.tracker.stats.invalidate();
-    },
-  });
+  const invalidate = useInvalidateTracker();
+  return useMutation({ mutationFn: ({ name }: { name: string }) => addHabit(name), onSuccess: invalidate });
 }
 
 export function useRenameHabit() {
-  const utils = trpc.useUtils();
-  return trpc.tracker.renameHabit.useMutation({
-    onSettled: () => {
-      utils.tracker.day.invalidate();
-      utils.tracker.range.invalidate();
-      utils.tracker.stats.invalidate();
-    },
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ habitId, name }: { habitId: number; name: string }) => updateHabit(habitId, { name }),
+    onSuccess: invalidate,
   });
 }
 
 export function useRemoveHabit() {
-  const utils = trpc.useUtils();
-  return trpc.tracker.removeHabit.useMutation({
-    onSettled: () => {
-      utils.tracker.day.invalidate();
-      utils.tracker.range.invalidate();
-      utils.tracker.stats.invalidate();
-    },
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ habitId }: { habitId: number }) => updateHabit(habitId, { archived: true }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetHabitSchedule() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ habitId, weekdays }: { habitId: number; weekdays: number[] }) =>
+      updateHabit(habitId, { weekdays: [...new Set(weekdays)].sort() }),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetPreferences() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: setPreferences,
+    onSuccess: invalidate,
   });
 }

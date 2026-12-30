@@ -1,14 +1,13 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
-import { GlassChip, GlassSurface } from "@/components/ledger/glass";
+import { GlassChip } from "@/components/ledger/glass";
 import { HDivider, LedgerCard, PageHeading, SectionLabel } from "@/components/ledger/primitives";
 import { ProgressRing } from "@/components/ledger/progress-ring";
+import { useTrackerStats } from "@/hooks/use-tracker";
 import { usePalette } from "@/lib/palette";
-import { trpc } from "@/lib/trpc";
 import { weekdayShort } from "@/shared/date";
 import {
   MOOD_MAX,
@@ -21,9 +20,8 @@ import {
 
 export default function InsightsScreen() {
   const p = usePalette();
-  const router = useRouter();
   const [period, setPeriod] = useState<7 | 30 | 90>(7);
-  const stats = trpc.tracker.stats.useQuery({ days: period });
+  const stats = useTrackerStats(period);
 
   if (stats.isLoading || !stats.data) {
     return (
@@ -50,24 +48,6 @@ export default function InsightsScreen() {
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content}>
         <PageHeading title="Insights" subtitle="Patterns across your scheduled routines." />
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open Daytrack Coach, an optional AI habit coach"
-          onPress={() => router.push("/coach")}
-          style={({ pressed }) => [styles.coachEntryPress, { opacity: pressed ? 0.84 : 1 }]}
-        >
-          <GlassSurface pointerEvents="none" style={styles.coachEntry} intensity={40} borderRadius={22}>
-            <View style={[styles.coachEntryIcon, { backgroundColor: p.glassAccent }]}>
-              <MaterialIcons name="auto-awesome" size={21} color={p.primary} />
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ color: p.foreground, fontSize: 16, fontFamily: p.display.semibold }}>Meet Daytrack Coach</Text>
-              <Text style={{ color: p.muted, fontSize: 13, lineHeight: 18 }}>Optional AI ideas for your next small step</Text>
-            </View>
-            <MaterialIcons name="arrow-forward-ios" size={16} color={p.primary} />
-          </GlassSurface>
-        </Pressable>
 
         <View style={styles.periodPicker}>
           {([7, 30, 90] as const).map((days) => (
@@ -208,9 +188,6 @@ export default function InsightsScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
-  coachEntryPress: { marginTop: 18, borderRadius: 22 },
-  coachEntry: { minHeight: 82, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 15, paddingVertical: 14 },
-  coachEntryIcon: { width: 42, height: 42, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   periodPicker: { flexDirection: "row", gap: 8, marginTop: 18 },
   chartCard: { padding: 16 },
   summaryRow: { flexDirection: "row", alignItems: "center", gap: 12 },

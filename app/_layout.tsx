@@ -7,8 +7,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
-import { ClerkProvider, useAuth as useClerkAuth } from "@clerk/expo";
-import { tokenCache } from "@clerk/expo/token-cache";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
 import {
@@ -19,9 +17,6 @@ import {
 } from "react-native-safe-area-context";
 import type { EdgeInsets, Metrics, Rect } from "react-native-safe-area-context";
 
-import { trpc, createTRPCClient } from "@/lib/trpc";
-import { setClerkTokenGetter } from "@/lib/_core/clerk-token";
-import Constants from "expo-constants";
 import { initManusRuntime, subscribeSafeAreaInsets } from "@/lib/_core/manus-runtime";
 
 Notifications.setNotificationHandler({
@@ -42,7 +37,7 @@ export default function RootLayout() {
   const [insets, setInsets] = useState<EdgeInsets>(initialInsets);
   const [frame, setFrame] = useState<Rect>(initialFrame);
 
-  // Keep platform runtime initialization for non-auth app integrations.
+  // Initialize the platform preview runtime.
   useEffect(() => {
     initManusRuntime();
   }, []);
@@ -72,8 +67,6 @@ export default function RootLayout() {
         },
       }),
   );
-  const [trpcClient] = useState(() => createTRPCClient());
-
   // Ensure minimum 8px padding for top and bottom on mobile
   const providerInitialMetrics = useMemo(() => {
     const metrics = initialWindowMetrics ?? { insets: initialInsets, frame: initialFrame };
@@ -89,17 +82,13 @@ export default function RootLayout() {
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <trpc.Provider client={trpcClient} queryClient={queryClient}>
-        <QueryClientProvider client={queryClient}>
-          {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
-          {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
-          {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-          </Stack>
-          <StatusBar style="auto" />
-        </QueryClientProvider>
-      </trpc.Provider>
+      <QueryClientProvider client={queryClient}>
+        {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+        <StatusBar style="auto" />
+      </QueryClientProvider>
     </GestureHandlerRootView>
   );
 
@@ -121,21 +110,5 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 
-  return (
-    <ClerkProvider
-      publishableKey={Constants.expoConfig?.extra?.clerkPublishableKey ?? process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? ""}
-      tokenCache={tokenCache}
-    >
-      <ClerkTokenBridge>{themedContent}</ClerkTokenBridge>
-    </ClerkProvider>
-  );
-}
-
-function ClerkTokenBridge({ children }: { children: React.ReactNode }) {
-  const { getToken } = useClerkAuth();
-  useEffect(() => {
-    setClerkTokenGetter(() => getToken());
-    return () => setClerkTokenGetter(null);
-  }, [getToken]);
-  return <>{children}</>;
+  return themedContent;
 }

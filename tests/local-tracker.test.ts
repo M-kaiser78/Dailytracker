@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const storage = vi.hoisted(() => new Map<string, string>());
+
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: {
+    getItem: async (key: string) => storage.get(key) ?? null,
+    setItem: async (key: string, value: string) => {
+      storage.set(key, value);
+    },
+  },
+}));
+
+describe("local tracker storage", () => {
+  beforeEach(() => {
+    storage.clear();
+    vi.resetModules();
+  });
+
+  it("persists tracker logs and recurring reminder preferences locally", async () => {
+    const tracker = await import("../lib/local-tracker");
+
+    const initialDay = await tracker.getTrackerDay("2026-12-30");
+    expect(initialDay.habits).toHaveLength(4);
+    expect(initialDay.log.water).toBe(0);
+
+    await Promise.all([
+      tracker.toggleHabit(1, "2026-12-30"),
+      tracker.setDayLog("2026-12-30", {
+        mood: 4,
+        moodLabel: "Good",
+        water: 2,
+        note: "A good day",
+        reminderTimes: ["08:30", "17:00"],
+      }),
+      tracker.setPreferences({ enabled: true, time: "19:30", weekdays: [1, 3, 5] }),
+    ]);
+
+    vi.resetModules();
+    const reloaded = await import("../lib/local-tracker");
+    const day = await reloaded.getTrackerDay("2026-12-30");
+    expect(day.habits.find((habit) => habit.id === 1)?.done).toBe(true);
+    expect(day.log).toMatchObject({
+      mood: 4,
+      moodLabel: "Good",
+      water: 2,
+      note: "A good day",
+      reminderTimes: ["08:30", "17:00"],
+    });
+    expect(await reloaded.getPreferences()).toEqual({ enabled: true, time: "19:30", weekdays: [1, 3, 5] });
+  });
+
+  it("rejects completion on a day outside a habit schedule", async () => {
+    const tracker = await import("../lib/local-tracker");
+    await tracker.updateHabit(1, { weekdays: [1] });
+
+    await expect(tracker.toggleHabit(1, "2026-12-27")).rejects.toThrow("not scheduled");
+  });
+});

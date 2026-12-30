@@ -16,14 +16,14 @@ import {
   useAddHabit,
   useSetMood,
   useSetNote,
-  useSetDayReminder,
+  useSetDayReminders,
   useSetWater,
   useToggleHabit,
   useTrackerDay,
+  useTrackerRange,
 } from "@/hooks/use-tracker";
 import { successHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
-import { trpc } from "@/lib/trpc";
 import { formatLong, weekDays } from "@/shared/date";
 import { completionRate } from "@/shared/tracker";
 
@@ -31,16 +31,16 @@ export default function TodayScreen() {
   const p = usePalette();
   const { date, today, setDate, goToToday } = useSelectedDate();
   const day = useTrackerDay(date);
-  const toggle = useToggleHabit(date);
-  const setMood = useSetMood(date);
-  const setWater = useSetWater(date);
-  const setNote = useSetNote(date);
-  const setDayReminder = useSetDayReminder(date);
+  const toggle = useToggleHabit();
+  const setMood = useSetMood();
+  const setWater = useSetWater();
+  const setNote = useSetNote();
+  const setDayReminders = useSetDayReminders();
   const addHabit = useAddHabit();
   const [calendarOpen, setCalendarOpen] = useState(false);
 
   const week = weekDays(date);
-  const range = trpc.tracker.range.useQuery({ from: week[0], to: week[6] });
+  const range = useTrackerRange(week[0], week[6]);
   const weekSummary = new Map(range.data?.map((d) => [d.date, { done: d.done, total: d.total }]));
 
   const data = day.data;
@@ -178,7 +178,7 @@ export default function TodayScreen() {
 
         <View style={{ height: 30 }} />
         <SectionLabel label="Reminder" />
-        {data ? <DateReminder date={date} value={data.log.reminderTime} saving={setDayReminder.isPending} onSave={async (reminderTime) => { await setDayReminder.mutateAsync({ date, reminderTime }); }} /> : null}
+        {data ? <DateReminder date={date} value={data.log.reminderTimes} saving={setDayReminders.isPending} onSave={async (reminderTimes) => { await setDayReminders.mutateAsync({ date, reminderTimes }); }} /> : null}
 
         <View style={{ height: 30 }} />
         <SectionLabel label="Notes" />
