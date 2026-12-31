@@ -5,10 +5,11 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import { LoadingSkeleton } from "@/components/ledger/loading-skeleton";
 import { HDivider, LedgerCard, PageHeading, PrimaryButton, SectionLabel } from "@/components/ledger/primitives";
 import { ScreenContainer } from "@/components/screen-container";
-import { useAddMoneyTransaction, useMoneyTransactions } from "@/hooks/use-tracker";
+import { useAddMoneyTransaction, useMoneyTransactions, useUpdateMoneyTransaction } from "@/hooks/use-tracker";
+import { useMinimumLoading } from "@/hooks/use-minimum-loading";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
-import { formatLong, todayKey } from "@/shared/date";
+import { formatLong, isValidDateKey, todayKey } from "@/shared/date";
 
 type TransactionType = "income" | "expense";
 
@@ -29,24 +30,52 @@ export default function MoneyScreen() {
   const p = usePalette();
   const transactions = useMoneyTransactions();
   const addTransaction = useAddMoneyTransaction();
+  const updateTransaction = useUpdateMoneyTransaction();
+  const showLoading = useMinimumLoading(transactions.isLoading, 300);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [type, setType] = useState<TransactionType>("expense");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayKey());
 
   const items = transactions.data ?? [];
   const income = items.reduce((sum, item) => sum + (item.type === "income" ? item.amountCents : 0), 0);
   const expenses = items.reduce((sum, item) => sum + (item.type === "expense" ? item.amountCents : 0), 0);
+  const balance = income - expenses;
+  const isSaving = addTransaction.isPending || updateTransaction.isPending;
+  const isEditing = editingId !== null;
 
   const closeComposer = () => {
     setComposerOpen(false);
+    setEditingId(null);
     setDescription("");
     setAmount("");
+    setDate(todayKey());
+  };
+
+  const openAddComposer = () => {
+    setEditingId(null);
+    setType("expense");
+    setDescription("");
+    setAmount("");
+    setDate(todayKey());
+    setComposerOpen(true);
+  };
+
+  const openEditComposer = (item: (typeof items)[number]) => {
+    setEditingId(item.id);
+    setType(item.type);
+    setDescription(item.description);
+    setAmount((item.amountCents / 100).toFixed(2));
+    setDate(item.date);
+    setComposerOpen(true);
   };
 
   const saveTransaction = async () => {
     const amountCents = parseAmountCents(amount);
-    if (!description.trim() || description.trim().length > 100) {
+    const cleanDescription = description.trim();
+    if (!cleanDescription || cleanDescription.length > 100) {
       alertMessage("Add a description", "Enter a description up to 100 characters.");
       return;
     }
@@ -54,16 +83,21 @@ export default function MoneyScreen() {
       alertMessage("Check the amount", "Enter an amount greater than zero with up to two decimal places.");
       return;
     }
+    if (!isValidDateKey(date)) {
+      alertMessage("Check the date", "Enter a valid date in YYYY-MM-DD format.");
+      return;
+    }
+
     try {
-      await addTransaction.mutateAsync({
-        description,
-        amountCents,
-        type,
-        date: todayKey(),
-      });
+      const transaction = { description: cleanDescription, amountCents, type, date };
+      if (editingId === null) {
+        await addTransaction.mutateAsync(transaction);
+      } else {
+        await updateTransaction.mutateAsync({ id: editingId, transaction });
+      }
       closeComposer();
     } catch (error) {
-      alertMessage("Couldn’t save transaction", error instanceof Error ? error.message : "Try again.");
+      alertMessage(isEditing ? "Couldn’t update transaction" : "Couldn’t save transaction", error instanceof Error ? error.message : "Try again.");
     }
   };
 
@@ -71,13 +105,13 @@ export default function MoneyScreen() {
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <PageHeading title="Money" subtitle="Keep track of income and spending." />
-        <PrimaryButton label="Add transaction" icon="add" onPress={() => setComposerOpen(true)} />
+        <PrimaryButton label="Add transaction" icon="add" onPress={openAddComposer} />
 
         <View style={{ height: 24 }} />
         <LedgerCard style={styles.balanceCard}>
           <Text style={[styles.kicker, { color: p.muted }]}>CURRENT BALANCE · MYR</Text>
-          <Text style={[styles.balance, { color: p.foreground, fontFamily: p.display.regular }]}>
-            {formatMoney(income - expenses)}
+          <Text style={[styles.balance, { color: balance >= 0 ? p.success : p.error, fontFamily: p.display.regular }]}>
+            {formatMoney(balance)}
           </Text>
           <View style={styles.summaryRow}>
             <View style={styles.summaryItem}>
@@ -99,7 +133,7 @@ export default function MoneyScreen() {
 
         <View style={{ height: 30 }} />
         <SectionLabel label="Transactions" trailing={<Text style={{ color: p.muted, fontSize: 12 }}>{items.length}</Text>} />
-        {transactions.isLoading ? (
+        {showLoading && !transactions.error ? (
           <LoadingSkeleton kind="list" />
         ) : transactions.error ? (
           <LedgerCard>
@@ -135,9 +169,21 @@ export default function MoneyScreen() {
                       </Text>
                       <Text style={{ color: p.muted, fontSize: 12, marginTop: 3 }}>{formatLong(item.date)}</Text>
                     </View>
-                    <Text style={{ color: isIncome ? p.success : p.foreground, fontSize: 15, fontWeight: "600" }}>
-                      {isIncome ? "+" : "−"}{formatMoney(item.amountCents)}
-                    </Text>
+                    <View style={styles.transactionActions}>
+                      <Text style={{ color: isIncome ? p.success : p.foreground, fontSize: 15, fontWeight: "600" }}>
+                        {isIncome ? "+" : "−"}{formatMoney(item.amountCents)}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${item.description}`}
+                        hitSlop={8}
+                        onPress={() => openEditComposer(item)}
+                        style={styles.editButton}
+                      >
+                        <MaterialIcons name="edit" size={14} color={p.primary} />
+                        <Text style={{ color: p.primary, fontSize: 12, fontWeight: "600" }}>Edit</Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               );
@@ -160,7 +206,7 @@ export default function MoneyScreen() {
           <Pressable accessibilityLabel="Close transaction form" onPress={closeComposer} style={StyleSheet.absoluteFill} />
           <View style={[styles.modalPanel, { backgroundColor: p.surface, borderColor: p.border }]}>
             <Text accessibilityRole="header" style={[styles.modalTitle, { color: p.foreground, fontFamily: p.display.semibold }]}>
-              Add transaction
+              {isEditing ? "Edit transaction" : "Add transaction"}
             </Text>
             <View style={styles.typePicker}>
               {(["expense", "income"] as const).map((nextType) => {
@@ -205,14 +251,25 @@ export default function MoneyScreen() {
               placeholder="0.00"
               placeholderTextColor={p.muted}
               keyboardType="decimal-pad"
+              returnKeyType="next"
+              style={[styles.input, { color: p.foreground, borderColor: p.border }]}
+            />
+            <Text style={[styles.fieldLabel, { color: p.muted }]}>Date (YYYY-MM-DD)</Text>
+            <TextInput
+              value={date}
+              onChangeText={setDate}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={p.muted}
+              maxLength={10}
+              autoCapitalize="none"
               returnKeyType="done"
               onSubmitEditing={saveTransaction}
               style={[styles.input, { color: p.foreground, borderColor: p.border }]}
             />
             <PrimaryButton
-              label={addTransaction.isPending ? "Saving…" : "Save transaction"}
+              label={isSaving ? (isEditing ? "Saving changes…" : "Saving…") : isEditing ? "Save changes" : "Save transaction"}
               onPress={() => void saveTransaction()}
-              disabled={addTransaction.isPending}
+              disabled={isSaving}
               fullWidth
             />
           </View>
@@ -238,8 +295,10 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: "row", gap: 20, marginTop: 18 },
   summaryItem: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
   transactionCard: { paddingVertical: 4, paddingHorizontal: 14 },
-  transactionRow: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12 },
+  transactionRow: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: 12 },
   transactionIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  transactionActions: { alignItems: "flex-end", justifyContent: "center", gap: 5 },
+  editButton: { minHeight: 26, flexDirection: "row", alignItems: "center", gap: 4 },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", padding: 12 },
   modalPanel: { width: "100%", maxWidth: 560, alignSelf: "center", padding: 22, borderWidth: StyleSheet.hairlineWidth, borderRadius: 28, gap: 12 },
   modalTitle: { fontSize: 22, lineHeight: 28, marginBottom: 2 },

@@ -200,7 +200,7 @@ export async function getMoneyTransactions(): Promise<MoneyTransaction[]> {
   return [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 }
 
-export function addMoneyTransaction(input: Omit<MoneyTransaction, "id">) {
+function validateMoneyInput(input: Omit<MoneyTransaction, "id">): Omit<MoneyTransaction, "id"> {
   const description = input.description.trim();
   if (!description || description.length > 100) {
     throw new Error("Give this transaction a description (up to 100 characters).");
@@ -214,8 +214,13 @@ export function addMoneyTransaction(input: Omit<MoneyTransaction, "id">) {
   if (!isValidDateKey(input.date)) {
     throw new Error("Choose a valid transaction date.");
   }
+  return { ...input, description };
+}
+
+export function addMoneyTransaction(input: Omit<MoneyTransaction, "id">) {
+  const validated = validateMoneyInput(input);
   return updateState((state) => {
-    const transaction: MoneyTransaction = { ...input, description, id: state.nextMoneyTransactionId };
+    const transaction: MoneyTransaction = { ...validated, id: state.nextMoneyTransactionId };
     return {
       state: {
         ...state,
@@ -223,6 +228,23 @@ export function addMoneyTransaction(input: Omit<MoneyTransaction, "id">) {
         transactions: [...state.transactions, transaction],
       },
       result: transaction,
+    };
+  });
+}
+
+export function updateMoneyTransaction(id: number, input: Omit<MoneyTransaction, "id">) {
+  const validated = validateMoneyInput(input);
+  return updateState((state) => {
+    if (!state.transactions.some((transaction) => transaction.id === id)) {
+      throw new Error("Transaction not found.");
+    }
+    const updated: MoneyTransaction = { ...validated, id };
+    return {
+      state: {
+        ...state,
+        transactions: state.transactions.map((transaction) => (transaction.id === id ? updated : transaction)),
+      },
+      result: updated,
     };
   });
 }

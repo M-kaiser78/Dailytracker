@@ -80,6 +80,32 @@ describe("local tracker storage", () => {
     ]);
   });
 
+  it("updates an existing transaction including its historical date", async () => {
+    const tracker = await import("../lib/local-tracker");
+    const original = await tracker.addMoneyTransaction({
+      description: "Groceries",
+      amountCents: 4599,
+      type: "expense",
+      date: "2026-12-30",
+    });
+
+    await expect(tracker.updateMoneyTransaction(original.id, {
+      description: "Refunded groceries",
+      amountCents: 4599,
+      type: "income",
+      date: "2026-11-15",
+    })).resolves.toEqual({
+      id: original.id,
+      description: "Refunded groceries",
+      amountCents: 4599,
+      type: "income",
+      date: "2026-11-15",
+    });
+    expect(await tracker.getMoneyTransactions()).toMatchObject([
+      { id: original.id, description: "Refunded groceries", date: "2026-11-15", type: "income" },
+    ]);
+  });
+
   it("migrates existing local tracker data without losing it", async () => {
     const tracker = await import("../lib/local-tracker");
     await tracker.getTrackerDay("2026-12-30");

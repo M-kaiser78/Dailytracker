@@ -12,6 +12,7 @@ import {
   setPreferences,
   toggleHabit,
   updateHabit,
+  updateMoneyTransaction,
   type MoneyTransaction,
 } from "@/lib/local-tracker";
 
@@ -44,6 +45,15 @@ export function useAddMoneyTransaction() {
   const invalidate = useInvalidateTracker();
   return useMutation({
     mutationFn: (input: Omit<MoneyTransaction, "id">) => addMoneyTransaction(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateMoneyTransaction() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: ({ id, transaction }: { id: number; transaction: Omit<MoneyTransaction, "id"> }) =>
+      updateMoneyTransaction(id, transaction),
     onSuccess: invalidate,
   });
 }
