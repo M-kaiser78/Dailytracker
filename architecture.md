@@ -16,15 +16,17 @@ AsyncStorage keeps one versioned Daytrack state with:
 - Habits: local numeric ID, name, weekday schedule, sort order, archive state, and creation time.
 - Daily checks keyed by local `YYYY-MM-DD` dates.
 - Daily logs keyed by date: mood, optional label, water count, note, and a list of one-off reminder times.
+- Money transactions: local numeric ID, description, amount in cents, income/expense type, and local date.
 - Recurring reminder preferences: enabled state, local time, and selected weekdays.
 
 Dates are local calendar keys computed with `shared/date.ts`. Streaks count scheduled occurrences and ignore non-scheduled weekdays. Existing checks remain visible when a habit is archived. A fresh install seeds the default habits; app data remains on the current device and is not recoverable from a cloud account.
 
 ## Screens and navigation
 
-Four bottom tabs remain: Today, History, Insights, and You/Settings. A `SelectedDateProvider` shares the browsed date.
+Five bottom tabs: Today, Money, History, Insights, and You/Settings. A `SelectedDateProvider` shares the browsed date.
 
 - Today — local date header, week strip, completion progress, scheduled checklist, mood, water, notes, one-off local reminder, and quick water action.
+- Money — MYR income and expense entries, with a balance summary; all transactions stay on the device.
 - History — month calendar, period selector, recent entries, and day detail.
 - Insights — 7/30/90-day completion, mood, and water trends plus schedule-aware streaks.
 - Settings — per-habit weekday schedules, local recurring reminder time/days, Android widget quick-start, and light/dark/system appearance. Habit removal preserves checked history.

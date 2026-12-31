@@ -1,7 +1,8 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { LoadingSkeleton } from "@/components/ledger/loading-skeleton";
 import { ScreenContainer } from "@/components/screen-container";
 import { GlassChip } from "@/components/ledger/glass";
 import { HDivider, LedgerCard, PageHeading, SectionLabel } from "@/components/ledger/primitives";
@@ -25,11 +26,13 @@ export default function InsightsScreen() {
 
   if (stats.isLoading || !stats.data) {
     return (
-      <ScreenContainer className="items-center justify-center">
+      <ScreenContainer>
         {stats.error ? (
-          <Text style={{ color: p.error }}>Couldn’t load insights.</Text>
+          <Text style={{ color: p.error, margin: 20 }}>Couldn’t load insights.</Text>
         ) : (
-          <ActivityIndicator color={p.primary} />
+          <View style={styles.loading}>
+            <LoadingSkeleton />
+          </View>
         )}
       </ScreenContainer>
     );
@@ -200,4 +203,5 @@ const styles = StyleSheet.create({
   streakRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12 },
   tileRow: { flexDirection: "row", gap: 12 },
   tileNumber: { fontSize: 40, lineHeight: 48 },
+  loading: { paddingHorizontal: 20, paddingTop: 16, width: "100%", maxWidth: 560, alignSelf: "center" },
 });
