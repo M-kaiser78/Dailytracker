@@ -56,4 +56,64 @@ describe("local tracker storage", () => {
 
     await expect(tracker.toggleHabit(1, "2026-12-27")).rejects.toThrow("not scheduled");
   });
+
+  it("persists income and expense transactions in date order", async () => {
+    const tracker = await import("../lib/local-tracker");
+    await tracker.addMoneyTransaction({
+      description: "Groceries",
+      amountCents: 4599,
+      type: "expense",
+      date: "2026-12-30",
+    });
+    await tracker.addMoneyTransaction({
+      description: "Pay",
+      amountCents: 250000,
+      type: "income",
+      date: "2026-12-31",
+    });
+
+    vi.resetModules();
+    const reloaded = await import("../lib/local-tracker");
+    expect(await reloaded.getMoneyTransactions()).toEqual([
+      { id: 2, description: "Pay", amountCents: 250000, type: "income", date: "2026-12-31" },
+      { id: 1, description: "Groceries", amountCents: 4599, type: "expense", date: "2026-12-30" },
+    ]);
+  });
+
+  it("migrates existing local tracker data without losing it", async () => {
+    const tracker = await import("../lib/local-tracker");
+    await tracker.getTrackerDay("2026-12-30");
+    const stored = JSON.parse(storage.get("daytrack-local-data-v1")!) as Record<string, unknown>;
+    delete stored.transactions;
+    delete stored.nextMoneyTransactionId;
+    storage.set("daytrack-local-data-v1", JSON.stringify(stored));
+
+    vi.resetModules();
+    const reloaded = await import("../lib/local-tracker");
+    expect(await reloaded.getMoneyTransactions()).toEqual([]);
+    await expect(reloaded.addMoneyTransaction({
+      description: "Coffee",
+      amountCents: 525,
+      type: "expense",
+      date: "2026-12-31",
+    })).resolves.toMatchObject({ id: 1 });
+    expect((await reloaded.getTrackerDay("2026-12-30")).habits).toHaveLength(4);
+  });
+
+  it("rejects invalid money amounts and dates", async () => {
+    const tracker = await import("../lib/local-tracker");
+
+    expect(() => tracker.addMoneyTransaction({
+      description: "Coffee",
+      amountCents: 0,
+      type: "expense",
+      date: "2026-12-31",
+    })).toThrow("amount greater than zero");
+    expect(() => tracker.addMoneyTransaction({
+      description: "Coffee",
+      amountCents: 525,
+      type: "expense",
+      date: "2026-02-30",
+    })).toThrow("valid transaction date");
+  });
 });

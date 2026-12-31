@@ -1,4 +1,4 @@
-import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useEffect, useState } from "react";
 
 import { useSelectedDate } from "@/context/selected-date";
@@ -12,6 +12,7 @@ import { WaterTracker } from "@/components/ledger/water-tracker";
 import { WeekStrip } from "@/components/ledger/week-strip";
 import { CalendarPicker } from "@/components/ledger/calendar-picker";
 import { DateReminder } from "@/components/ledger/date-reminder";
+import { LoadingSkeleton } from "@/components/ledger/loading-skeleton";
 import {
   useAddHabit,
   useSetMood,
@@ -114,7 +115,7 @@ export default function TodayScreen() {
           }
         />
         {day.isLoading ? (
-          <ActivityIndicator style={{ marginVertical: 32 }} color={p.primary} />
+          <LoadingSkeleton kind="list" />
         ) : day.error ? (
           <LedgerCard>
             <Text style={{ color: p.error }}>Couldn’t load this day.</Text>

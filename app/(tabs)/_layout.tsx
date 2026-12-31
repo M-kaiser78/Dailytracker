@@ -42,6 +42,16 @@ export default function TabLayout() {
               }}
             />
             <Tabs.Screen
+              name="money"
+              options={{
+                title: "Money",
+                tabBarAccessibilityLabel: "Money",
+                tabBarIcon: ({ color }) => (
+                  <MaterialIcons name="credit-card" size={20} color={color as string} />
+                ),
+              }}
+            />
+            <Tabs.Screen
               name="history"
               options={{
                 title: "History",

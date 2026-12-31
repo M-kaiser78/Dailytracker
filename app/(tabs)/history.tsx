@@ -1,9 +1,10 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { LoadingSkeleton } from "@/components/ledger/loading-skeleton";
 import { GlassChip } from "@/components/ledger/glass";
 import { GhostButton, HDivider, IconButton, LedgerCard, PageHeading, SectionLabel } from "@/components/ledger/primitives";
 import { useSelectedDate } from "@/context/selected-date";
@@ -86,7 +87,7 @@ export default function HistoryScreen() {
             ))}
           </View>
           {month.isLoading ? (
-            <ActivityIndicator style={{ marginVertical: 40 }} color={p.primary} />
+            <LoadingSkeleton kind="calendar" />
           ) : (
             cells.map((week, wi) => (
               <View key={wi} style={styles.weekRow}>
@@ -146,7 +147,7 @@ export default function HistoryScreen() {
           ))}
         </View>
         {recent.isLoading ? (
-          <ActivityIndicator style={{ marginVertical: 24 }} color={p.primary} />
+          <LoadingSkeleton kind="list" />
         ) : entries.length === 0 ? (
           <LedgerCard>
             <Text style={[styles.empty, { color: p.muted, fontFamily: p.display.italic }]}>Nothing written yet in the last {recentDays} days.</Text>

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { LoadingSkeleton } from "@/components/ledger/loading-skeleton";
 import { ConfirmationDialog, type ConfirmationIcon, type ConfirmationRequest } from "@/components/ledger/confirmation-dialog";
 import { GlassSurface } from "@/components/ledger/glass";
 import { AddHabitRow } from "@/components/ledger/habit-list";
@@ -91,6 +92,16 @@ export default function SettingsScreen() {
     );
     if (ok) removeHabit.mutate({ habitId });
   };
+
+  if (day.isLoading || preferences.isLoading) {
+    return (
+      <ScreenContainer>
+        <View style={styles.loading}>
+          <LoadingSkeleton />
+        </View>
+      </ScreenContainer>
+    );
+  }
 
   const saveReminder = async () => {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminderTime) || reminderDays.length === 0) {
@@ -297,6 +308,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  loading: { paddingHorizontal: 20, paddingTop: 16, width: "100%", maxWidth: 560, alignSelf: "center" },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
   manageRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14 },
   input: { flex: 1, fontSize: 16, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth * 2 },

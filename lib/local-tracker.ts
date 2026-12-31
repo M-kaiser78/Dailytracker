@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { addDays, parseDateKey, rangeKeys, todayKey } from "../shared/date";
+import { addDays, isValidDateKey, parseDateKey, rangeKeys, todayKey } from "../shared/date";
 import {
   DEFAULT_HABITS,
   WATER_GOAL,
@@ -27,12 +27,22 @@ type LocalLog = {
   reminderTimes: string[];
 };
 
+export type MoneyTransaction = {
+  id: number;
+  description: string;
+  amountCents: number;
+  type: "income" | "expense";
+  date: string;
+};
+
 type LocalState = {
   version: 1;
   nextHabitId: number;
+  nextMoneyTransactionId: number;
   habits: LocalHabit[];
   checks: Record<string, number[]>;
   logs: Record<string, LocalLog>;
+  transactions: MoneyTransaction[];
   preferences: { enabled: boolean; time: string; weekdays: number[] };
 };
 
@@ -41,6 +51,7 @@ const emptyLog = (): LocalLog => ({ mood: null, moodLabel: null, water: 0, note:
 const createInitialState = (): LocalState => ({
   version: 1,
   nextHabitId: DEFAULT_HABITS.length + 1,
+  nextMoneyTransactionId: 1,
   habits: DEFAULT_HABITS.map((name, index) => ({
     id: index + 1,
     name,
@@ -51,6 +62,7 @@ const createInitialState = (): LocalState => ({
   })),
   checks: {},
   logs: {},
+  transactions: [],
   preferences: { enabled: false, time: "20:00", weekdays: allWeekdays },
 });
 
@@ -69,12 +81,26 @@ async function loadState(): Promise<LocalState> {
         cachedState = initial;
         return initial;
       }
-      const parsed = JSON.parse(saved) as LocalState;
+      const parsed = JSON.parse(saved) as Partial<LocalState>;
       if (parsed.version !== 1 || !Array.isArray(parsed.habits) || !parsed.checks || !parsed.logs) {
         throw new Error("The saved Daytrack data is not in a supported format.");
       }
-      cachedState = parsed;
-      return parsed;
+      if (parsed.transactions !== undefined && !Array.isArray(parsed.transactions)) {
+        throw new Error("The saved Daytrack data is not in a supported format.");
+      }
+      const transactions = parsed.transactions ?? [];
+      const storedNextId = parsed.nextMoneyTransactionId;
+      const nextMoneyTransactionId =
+        typeof storedNextId === "number" && Number.isSafeInteger(storedNextId) && storedNextId > 0
+          ? storedNextId
+          : transactions.reduce((max, transaction) => Math.max(max, transaction.id), 0) + 1;
+      const state: LocalState = {
+        ...parsed as LocalState,
+        transactions,
+        nextMoneyTransactionId,
+      };
+      cachedState = state;
+      return state;
     })().finally(() => {
       loadingState = undefined;
     });
@@ -167,6 +193,38 @@ export async function getTrackerStats(days: 7 | 30 | 90) {
 
 export async function getPreferences() {
   return (await loadState()).preferences;
+}
+
+export async function getMoneyTransactions(): Promise<MoneyTransaction[]> {
+  const state = await loadState();
+  return [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+}
+
+export function addMoneyTransaction(input: Omit<MoneyTransaction, "id">) {
+  const description = input.description.trim();
+  if (!description || description.length > 100) {
+    throw new Error("Give this transaction a description (up to 100 characters).");
+  }
+  if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0) {
+    throw new Error("Enter an amount greater than zero.");
+  }
+  if (input.type !== "income" && input.type !== "expense") {
+    throw new Error("Choose income or expense.");
+  }
+  if (!isValidDateKey(input.date)) {
+    throw new Error("Choose a valid transaction date.");
+  }
+  return updateState((state) => {
+    const transaction: MoneyTransaction = { ...input, description, id: state.nextMoneyTransactionId };
+    return {
+      state: {
+        ...state,
+        nextMoneyTransactionId: state.nextMoneyTransactionId + 1,
+        transactions: [...state.transactions, transaction],
+      },
+      result: transaction,
+    };
+  });
 }
 
 export function toggleHabit(habitId: number, date: string) {

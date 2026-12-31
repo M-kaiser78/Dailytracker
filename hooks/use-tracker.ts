@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addHabit,
+  addMoneyTransaction,
+  getMoneyTransactions,
   getPreferences,
   getTrackerDay,
   getTrackerRange,
@@ -10,6 +12,7 @@ import {
   setPreferences,
   toggleHabit,
   updateHabit,
+  type MoneyTransaction,
 } from "@/lib/local-tracker";
 
 function useInvalidateTracker() {
@@ -31,6 +34,18 @@ export function useTrackerStats(days: 7 | 30 | 90) {
 
 export function useTrackerPreferences() {
   return useQuery({ queryKey: ["tracker", "preferences"], queryFn: getPreferences });
+}
+
+export function useMoneyTransactions() {
+  return useQuery({ queryKey: ["tracker", "money"], queryFn: getMoneyTransactions });
+}
+
+export function useAddMoneyTransaction() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: (input: Omit<MoneyTransaction, "id">) => addMoneyTransaction(input),
+    onSuccess: invalidate,
+  });
 }
 
 export function useToggleHabit() {
