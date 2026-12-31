@@ -1,5 +1,10 @@
 <meta name="google-site-verification" content="PNjVdqSXpHP4xadvfVrUbGY-0ukAYAjzYidI3OZsSAw" />
-daytrack-mark-transparent.png
+<p align="center">
+  <img src="daytrack mark transparent.png" alt="Dailytracker Logo" width="120" />
+</p>
+
+# Dailytracker
+
 # Dailytracker
 
 A simple, lightweight app to track daily habits, tasks, and progress so you can stay consistent every day.
