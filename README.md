@@ -1,4 +1,4 @@
-<meta name="google-site-verification" content="..." />
+<meta name="google-site-verification" content="PNjVdqSXpHP4xadvfVrUbGY-0ukAYAjzYidI3OZsSAw" />
 # Dailytracker
 
 A simple, lightweight app to track daily habits, tasks, and progress so you can stay consistent every day.
