@@ -280,6 +280,21 @@ export function updateMoneyTransaction(id: number, input: Omit<MoneyTransaction,
   });
 }
 
+export function deleteMoneyTransaction(id: number) {
+  return updateState((state) => {
+    if (!state.transactions.some((transaction) => transaction.id === id)) {
+      throw new Error("Transaction not found.");
+    }
+    return {
+      state: {
+        ...state,
+        transactions: state.transactions.filter((transaction) => transaction.id !== id),
+      },
+      result: id,
+    };
+  });
+}
+
 export function toggleHabit(habitId: number, date: string) {
   return updateState((state) => {
     const habit = state.habits.find((item) => item.id === habitId);

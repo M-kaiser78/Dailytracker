@@ -5,6 +5,7 @@ import type { ExchangeRates } from "@/shared/currency";
 import {
   addHabit,
   addMoneyTransaction,
+  deleteMoneyTransaction,
   getMoneyTransactions,
   getMoneyCurrency,
   getPreferences,
@@ -77,6 +78,14 @@ export function useUpdateMoneyTransaction() {
   return useMutation({
     mutationFn: ({ id, transaction }: { id: number; transaction: Omit<MoneyTransaction, "id"> }) =>
       updateMoneyTransaction(id, transaction),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteMoneyTransaction() {
+  const invalidate = useInvalidateTracker();
+  return useMutation({
+    mutationFn: (id: number) => deleteMoneyTransaction(id),
     onSuccess: invalidate,
   });
 }

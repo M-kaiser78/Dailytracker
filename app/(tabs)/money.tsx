@@ -1,12 +1,14 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import Svg, { Circle, G, Path } from "react-native-svg";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { LoadingSkeleton } from "@/components/ledger/loading-skeleton";
 import { HDivider, LedgerCard, PageHeading, PrimaryButton, SectionLabel } from "@/components/ledger/primitives";
 import { ScreenContainer } from "@/components/screen-container";
 import {
   useAddMoneyTransaction,
+  useDeleteMoneyTransaction,
   useExchangeRates,
   useMoneyCurrency,
   useMoneyTransactions,
@@ -31,6 +33,7 @@ type TransactionType = "income" | "expense";
 const currencyNames = typeof Intl.DisplayNames === "undefined"
   ? null
   : new Intl.DisplayNames(undefined, { type: "currency" });
+const SWIPE_ACTION_WIDTH = 144;
 
 export default function MoneyScreen() {
   const p = usePalette();
@@ -39,17 +42,20 @@ export default function MoneyScreen() {
   const rates = useExchangeRates();
   const setCurrency = useSetMoneyCurrency();
   const addTransaction = useAddMoneyTransaction();
+  const deleteTransaction = useDeleteMoneyTransaction();
   const updateTransaction = useUpdateMoneyTransaction();
   const showLoading = useMinimumLoading(transactions.isLoading, 300);
   const [composerOpen, setComposerOpen] = useState(false);
   const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [openTransactionId, setOpenTransactionId] = useState<number | null>(null);
   const [type, setType] = useState<TransactionType>("expense");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [composerCurrency, setComposerCurrency] = useState("MYR");
   const [date, setDate] = useState(todayKey());
   const [currencySearch, setCurrencySearch] = useState("");
+  const handleTransactionOpen = useCallback((id: number | null) => setOpenTransactionId(id), []);
 
   const items = transactions.data ?? [];
   const selectedCurrency = currency.data ?? "MYR";
@@ -72,6 +78,24 @@ export default function MoneyScreen() {
   const balance = income === null || expenses === null ? null : income - expenses;
   const isSaving = addTransaction.isPending || updateTransaction.isPending;
   const isEditing = editingId !== null;
+
+  const removeTransaction = async (item: (typeof items)[number]) => {
+    const confirmed = Platform.OS === "web"
+      ? typeof window !== "undefined" && window.confirm(`Delete "${item.description}"?`)
+      : await new Promise<boolean>((resolve) => {
+        Alert.alert("Delete transaction?", `Delete "${item.description}"? This can’t be undone.`, [
+          { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+          { text: "Delete", style: "destructive", onPress: () => resolve(true) },
+        ], { cancelable: true, onDismiss: () => resolve(false) });
+      });
+    if (!confirmed) return;
+    try {
+      await deleteTransaction.mutateAsync(item.id);
+      setOpenTransactionId(null);
+    } catch (error) {
+      alertMessage("Couldn’t delete transaction", error instanceof Error ? error.message : "Try again.");
+    }
+  };
 
   const closeComposer = () => {
     setComposerOpen(false);
@@ -160,79 +184,102 @@ export default function MoneyScreen() {
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <PageHeading title="Money" subtitle="Your balance, income and spending." />
-        <PrimaryButton label="Add transaction" icon="add" onPress={openAddComposer} />
-
-        <View style={{ height: 24 }} />
         <View style={styles.balanceCard}>
-          <View pointerEvents="none" style={styles.cardGlow} />
-          <View style={styles.balanceHeading}>
-            <View style={styles.cardBrand}>
-              <View style={styles.cardMark}>
-                <MaterialIcons name="account-balance-wallet" size={18} color="#DCEBFF" />
+          <View style={styles.balanceCardMetal}>
+            <Svg pointerEvents="none" style={StyleSheet.absoluteFill} viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
+              {Array.from({ length: 10 }, (_, ring) => {
+                const radius = 15 + ring * 17;
+                const count = 5 + ring * 3;
+                return Array.from({ length: count }, (_, point) => {
+                  const angle = (208 + (124 * point) / (count - 1)) * (Math.PI / 180);
+                  const x = 200 + Math.cos(angle) * radius;
+                  const y = 257 + Math.sin(angle) * radius;
+                  const size = 1.5 + ring * 0.43;
+                  const rotation = (angle * 180) / Math.PI + 90;
+                  return (
+                    <G key={`${ring}-${point}`}>
+                      <Circle cx={x} cy={y} r={size} fill={ring % 3 === 0 ? "#A66D72" : "#C78389"} opacity={0.14 + ring * 0.025} />
+                      {size > 2.8 ? (
+                        <G transform={`translate(${x} ${y}) rotate(${rotation})`}>
+                          <Path d="M -2.2 1.1 L 0 -1.7 L 2.2 1.1 M 0 -1.7 L 0 2.3" fill="none" stroke="#F0A0A5" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" opacity="0.58" />
+                        </G>
+                      ) : null}
+                    </G>
+                  );
+                });
+              })}
+            </Svg>
+            <View style={styles.balanceCardContent}>
+              <View style={styles.balanceHeading}>
+                <View style={styles.cardBrand}>
+                  <View style={styles.cardMark}>
+                    <MaterialIcons name="account-balance-wallet" size={18} color="#E5E5E8" />
+                  </View>
+                  <Text style={styles.cardBrandText}>DAYTRACK · BALANCE</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Currency: ${selectedCurrency}. Change currency`}
+                  onPress={() => {
+                    tapHaptic();
+                    setCurrencyPickerOpen(true);
+                  }}
+                  style={styles.currencyButton}
+                >
+                  <Text style={styles.currencyButtonText}>{selectedCurrency}</Text>
+                  <MaterialIcons name="expand-more" size={17} color="#FFFFFF" />
+                </Pressable>
               </View>
-              <Text style={styles.cardBrandText}>DAYTRACK · BALANCE</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Currency: ${selectedCurrency}. Change currency`}
-              onPress={() => {
-                tapHaptic();
-                setCurrencyPickerOpen(true);
-              }}
-              style={styles.currencyButton}
-            >
-              <Text style={styles.currencyButtonText}>{selectedCurrency}</Text>
-              <MaterialIcons name="expand-more" size={17} color="#FFFFFF" />
-            </Pressable>
-          </View>
-          <Text style={styles.balanceLabel}>AVAILABLE BALANCE</Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.65}
-            style={[styles.balance, { color: balance === null ? "#D5DFEC" : balance >= 0 ? "#FFFFFF" : "#FFB4B4", fontFamily: p.display.regular }]}
-          >
-            {balance === null ? (rates.isLoading ? "…" : "—") : formatCurrencyMinorUnits(balance, selectedCurrency)}
-          </Text>
-          <View style={styles.cardDetails}>
-            <View style={styles.chip}>
-              <View style={styles.chipLine} />
-              <View style={[styles.chipLine, styles.chipLineShort]} />
-            </View>
-            <Text style={styles.cardCurrencyCaption}>{selectedCurrency} · LOCAL LEDGER</Text>
-            <MaterialIcons name="contactless" size={23} color="#C8D9EE" />
-          </View>
-          <View style={styles.summaryRow}>
-            <View style={styles.summaryItem}>
-              <MaterialIcons name="south-west" size={18} color="#79DEA0" />
-              <View>
-                <Text style={styles.summaryLabel}>Income</Text>
-                <Text style={styles.summaryValue}>{income === null ? "—" : formatCurrencyMinorUnits(income, selectedCurrency)}</Text>
-              </View>
-            </View>
-            <View style={styles.summaryItem}>
-              <MaterialIcons name="north-east" size={18} color="#83B9FF" />
-              <View>
-                <Text style={styles.summaryLabel}>Expenses</Text>
-                <Text style={styles.summaryValue}>{expenses === null ? "—" : formatCurrencyMinorUnits(expenses, selectedCurrency)}</Text>
-              </View>
-            </View>
-          </View>
-          {rates.data ? (
-            <View style={{ marginTop: 14, gap: 3 }}>
-              <Text style={{ color: "#C1D0E2", fontSize: 11 }}>
-                {rates.data.stale ? "Offline · saved rates from " : "Rates updated "}
-                {rates.data.updatedAt}
+              <Text style={styles.balanceLabel}>AVAILABLE BALANCE</Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.65}
+                style={[styles.balance, { color: balance === null ? "#D5D5D8" : balance >= 0 ? "#FFFFFF" : "#FFB4B4", fontFamily: p.display.regular }]}
+              >
+                {balance === null ? (rates.isLoading ? "…" : "—") : formatCurrencyMinorUnits(balance, selectedCurrency)}
               </Text>
-              <Text style={{ color: "#C1D0E2", fontSize: 11 }}>Rates update online; transaction details stay on this device.</Text>
+              <View style={styles.cardDetails}>
+                <View style={styles.chip}>
+                  <View style={styles.chipLine} />
+                  <View style={[styles.chipLine, styles.chipLineShort]} />
+                </View>
+                <Text style={styles.cardCurrencyCaption}>{selectedCurrency} · LOCAL LEDGER</Text>
+                <MaterialIcons name="contactless" size={23} color="#D0D0D3" />
+              </View>
+              <View style={styles.summaryRow}>
+                <View style={styles.summaryItem}>
+                  <MaterialIcons name="south-west" size={18} color="#8DE1A8" />
+                  <View>
+                    <Text style={styles.summaryLabel}>Income</Text>
+                    <Text style={styles.summaryValue}>{income === null ? "—" : formatCurrencyMinorUnits(income, selectedCurrency)}</Text>
+                  </View>
+                </View>
+                <View style={styles.summaryItem}>
+                  <MaterialIcons name="north-east" size={18} color="#D99098" />
+                  <View>
+                    <Text style={styles.summaryLabel}>Expenses</Text>
+                    <Text style={styles.summaryValue}>{expenses === null ? "—" : formatCurrencyMinorUnits(expenses, selectedCurrency)}</Text>
+                  </View>
+                </View>
+              </View>
             </View>
-          ) : rates.error ? (
-            <Pressable accessibilityRole="button" onPress={() => void rates.refetch()} style={styles.rateWarning}>
-              <MaterialIcons name="sync" size={15} color="#FFD08A" />
-              <Text style={styles.rateWarningText}>Rates unavailable · tap to retry</Text>
-            </Pressable>
-          ) : null}
+          </View>
         </View>
+        {rates.data ? (
+          <View style={{ marginTop: 10, gap: 3 }}>
+            <Text style={{ color: p.muted, fontSize: 11 }}>
+              {rates.data.stale ? "Offline · saved rates from " : "Rates updated "}
+              {rates.data.updatedAt}
+            </Text>
+            <Text style={{ color: p.muted, fontSize: 11 }}>Rates update online; transaction details stay on this device.</Text>
+          </View>
+        ) : rates.error ? (
+          <Pressable accessibilityRole="button" onPress={() => void rates.refetch()} style={styles.rateWarning}>
+            <MaterialIcons name="sync" size={15} color="#FFD08A" />
+            <Text style={styles.rateWarningText}>Rates unavailable · tap to retry</Text>
+          </Pressable>
+        ) : null}
 
         <View style={{ height: 30 }} />
         <SectionLabel label="Transactions" trailing={<Text style={{ color: p.muted, fontSize: 12 }}>{items.length}</Text>} />
@@ -256,44 +303,35 @@ export default function MoneyScreen() {
             {items.map((item, index) => {
               const isIncome = item.type === "income";
               return (
-                <View key={item.id}>
+                <View key={item.id} style={styles.swipeRowClip}>
                   {index > 0 ? <HDivider inset={46} /> : null}
-                  <View style={styles.transactionRow}>
-                    <View style={[styles.transactionIcon, { backgroundColor: isIncome ? `${p.success}18` : p.glassAccent }]}>
-                      <MaterialIcons
-                        name={isIncome ? "south-west" : "north-east"}
-                        size={19}
-                        color={isIncome ? p.success : p.primary}
-                      />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 15, fontWeight: "500" }}>
-                        {item.description}
-                      </Text>
-                      <Text style={{ color: p.muted, fontSize: 12, marginTop: 3 }}>{formatLong(item.date)}</Text>
-                    </View>
-                    <View style={styles.transactionActions}>
-                      <Text style={{ color: isIncome ? p.success : p.foreground, fontSize: 15, fontWeight: "600" }}>
-                        {isIncome ? "+" : "−"}{formatCurrencyMinorUnits(convertedAmounts[index] ?? item.amountCents, convertedAmounts[index] === null ? item.currency : selectedCurrency)}
-                      </Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Edit ${item.description}`}
-                        hitSlop={8}
-                        onPress={() => openEditComposer(item)}
-                        style={styles.editButton}
-                      >
-                        <MaterialIcons name="edit" size={14} color={p.primary} />
-                        <Text style={{ color: p.primary, fontSize: 12, fontWeight: "600" }}>Edit</Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                  <SwipeableTransactionRow
+                    item={item}
+                    isIncome={isIncome}
+                    amount={formatCurrencyMinorUnits(convertedAmounts[index] ?? item.amountCents, convertedAmounts[index] === null ? item.currency : selectedCurrency)}
+                    isOpen={openTransactionId === item.id}
+                    onOpen={handleTransactionOpen}
+                    onEdit={() => {
+                      setOpenTransactionId(null);
+                      openEditComposer(item);
+                    }}
+                    onDelete={() => void removeTransaction(item)}
+                  />
                 </View>
               );
             })}
           </LedgerCard>
         )}
       </ScrollView>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add transaction"
+        onPress={openAddComposer}
+        style={({ pressed }) => [styles.floatingAddButton, { backgroundColor: p.primary, opacity: pressed ? 0.84 : 1 }]}
+      >
+        <MaterialIcons name="add" size={28} color="#FFFFFF" />
+      </Pressable>
 
       <Modal
         visible={composerOpen}
@@ -445,6 +483,89 @@ export default function MoneyScreen() {
   );
 }
 
+function SwipeableTransactionRow({
+  item,
+  isIncome,
+  amount,
+  isOpen,
+  onOpen,
+  onEdit,
+  onDelete,
+}: {
+  item: { id: number; description: string; date: string };
+  isIncome: boolean;
+  amount: string;
+  isOpen: boolean;
+  onOpen: (id: number | null) => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const p = usePalette();
+  const [translateX] = useState(() => new Animated.Value(isOpen ? -SWIPE_ACTION_WIDTH : 0));
+
+  useEffect(() => {
+    Animated.spring(translateX, {
+      toValue: isOpen ? -SWIPE_ACTION_WIDTH : 0,
+      useNativeDriver: false,
+      tension: 80,
+      friction: 12,
+    }).start();
+  }, [isOpen, translateX]);
+
+  const responder = useMemo(() => {
+    let startX = isOpen ? -SWIPE_ACTION_WIDTH : 0;
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
+      onPanResponderGrant: () => {
+        translateX.stopAnimation((value) => {
+          startX = value;
+        });
+      },
+      onPanResponderMove: (_, gesture) => {
+        translateX.setValue(Math.max(-SWIPE_ACTION_WIDTH, Math.min(0, startX + gesture.dx)));
+      },
+      onPanResponderRelease: (_, gesture) => {
+        const shouldOpen = startX + gesture.dx < -SWIPE_ACTION_WIDTH / 2;
+        onOpen(shouldOpen ? item.id : null);
+      },
+      onPanResponderTerminate: () => onOpen(null),
+    });
+  }, [isOpen, item.id, onOpen, translateX]);
+
+  return (
+    <View style={styles.swipeRow}>
+      <View style={styles.swipeActions}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${item.description}`} onPress={onEdit} style={[styles.swipeActionButton, styles.swipeEdit]} pointerEvents={isOpen ? "auto" : "none"} accessibilityElementsHidden={!isOpen} importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}>
+          <MaterialIcons name="edit" size={18} color="#FFFFFF" />
+          <Text style={styles.swipeActionLabel}>Edit</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${item.description}`} onPress={onDelete} style={[styles.swipeActionButton, styles.swipeDelete]} pointerEvents={isOpen ? "auto" : "none"} accessibilityElementsHidden={!isOpen} importantForAccessibility={isOpen ? "auto" : "no-hide-descendants"}>
+          <MaterialIcons name="delete-outline" size={19} color="#FFFFFF" />
+          <Text style={styles.swipeActionLabel}>Delete</Text>
+        </Pressable>
+      </View>
+      <Animated.View
+        {...responder.panHandlers}
+        style={[styles.transactionRowSurface, { backgroundColor: p.surface, transform: [{ translateX }] }]}
+      >
+        <View style={styles.transactionRow}>
+          <View style={[styles.transactionIcon, { backgroundColor: isIncome ? `${p.success}18` : p.glassAccent }]}>
+            <MaterialIcons name={isIncome ? "south-west" : "north-east"} size={19} color={isIncome ? p.success : p.primary} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ color: p.foreground, fontSize: 15, fontWeight: "500" }}>{item.description}</Text>
+            <Text style={{ color: p.muted, fontSize: 12, marginTop: 3 }}>{formatLong(item.date)}</Text>
+          </View>
+          <Text style={{ color: isIncome ? p.success : p.foreground, fontSize: 15, fontWeight: "600" }}>
+            {isIncome ? "+" : "−"}{amount}
+          </Text>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
 function alertMessage(title: string, message: string) {
   if (Platform.OS === "web") {
     if (typeof window !== "undefined") window.alert(`${title}\n\n${message}`);
@@ -455,32 +576,40 @@ function alertMessage(title: string, message: string) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
-  balanceCard: { overflow: "hidden", backgroundColor: "#142944", borderColor: "#294664", borderWidth: StyleSheet.hairlineWidth, padding: 20, borderRadius: 28 },
-  cardGlow: { position: "absolute", width: 220, height: 220, borderRadius: 110, top: -145, right: -55, backgroundColor: "#28517D", opacity: 0.45 },
+  balanceCard: { overflow: "hidden", backgroundColor: "#B7BAC0", borderColor: "#E1E3E7", borderWidth: 1, padding: 1.5, borderRadius: 29, shadowColor: "#000000", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.18, shadowRadius: 12, elevation: 4 },
+  balanceCardMetal: { overflow: "hidden", backgroundColor: "#111112", borderRadius: 27, padding: 16, aspectRatio: 1.58, justifyContent: "center" },
+  balanceCardContent: { flex: 1, justifyContent: "center" },
   balanceHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   cardBrand: { flexDirection: "row", alignItems: "center", gap: 9 },
-  cardMark: { width: 32, height: 32, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "#29496B" },
-  cardBrandText: { color: "#C8D9EE", fontSize: 11, fontWeight: "700", letterSpacing: 1 },
-  currencyButton: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 10, borderRadius: 11, backgroundColor: "#31587F" },
+  cardMark: { width: 32, height: 32, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: "#36363A", borderWidth: 1, borderColor: "#77797E" },
+  cardBrandText: { color: "#D4D4D7", fontSize: 11, fontWeight: "700", letterSpacing: 1 },
+  currencyButton: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 10, borderRadius: 11, backgroundColor: "#38383D", borderWidth: 1, borderColor: "#696A70" },
   currencyButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
-  balanceLabel: { color: "#C1D0E2", fontSize: 11, fontWeight: "600", letterSpacing: 1.1, marginTop: 25 },
-  balance: { fontSize: 36, lineHeight: 44, letterSpacing: -0.5, marginTop: 4, fontWeight: "600" },
-  cardDetails: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 20 },
-  chip: { width: 34, height: 25, borderWidth: 1, borderColor: "#94ABC4", borderRadius: 6, padding: 4, justifyContent: "center", gap: 3 },
-  chipLine: { height: 1, backgroundColor: "#94ABC4" },
+  balanceLabel: { color: "#C9C9CD", fontSize: 11, fontWeight: "600", letterSpacing: 1.1, marginTop: 11 },
+  balance: { fontSize: 34, lineHeight: 40, letterSpacing: -0.5, marginTop: 3, fontWeight: "600" },
+  cardDetails: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
+  chip: { width: 34, height: 25, borderWidth: 1, borderColor: "#A7A8AD", borderRadius: 6, padding: 4, justifyContent: "center", gap: 3, backgroundColor: "rgba(151,153,159,0.12)" },
+  chipLine: { height: 1, backgroundColor: "#A7A8AD" },
   chipLineShort: { width: "65%" },
-  cardCurrencyCaption: { flex: 1, color: "#C1D0E2", fontSize: 10, letterSpacing: 1 },
-  summaryRow: { flexDirection: "row", gap: 12, marginTop: 20 },
+  cardCurrencyCaption: { flex: 1, color: "#C9C9CD", fontSize: 10, letterSpacing: 1 },
+  summaryRow: { flexDirection: "row", gap: 12, marginTop: 8 },
   summaryItem: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  summaryLabel: { color: "#C1D0E2", fontSize: 12 },
+  summaryLabel: { color: "#C9C9CD", fontSize: 12 },
   summaryValue: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
   rateWarning: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 13 },
   rateWarningText: { color: "#FFD08A", fontSize: 11 },
   transactionCard: { paddingVertical: 4, paddingHorizontal: 14 },
+  swipeRowClip: { overflow: "hidden" },
+  swipeRow: { position: "relative", overflow: "hidden" },
+  swipeActions: { ...StyleSheet.absoluteFill, flexDirection: "row", justifyContent: "flex-end" },
+  swipeActionButton: { width: SWIPE_ACTION_WIDTH / 2, alignItems: "center", justifyContent: "center", gap: 3 },
+  swipeEdit: { backgroundColor: "#64666D" },
+  swipeDelete: { backgroundColor: "#A73F4B" },
+  swipeActionLabel: { color: "#FFFFFF", fontSize: 11, fontWeight: "600" },
+  transactionRowSurface: { width: "100%" },
   transactionRow: { minHeight: 72, flexDirection: "row", alignItems: "center", gap: 12 },
   transactionIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
-  transactionActions: { alignItems: "flex-end", justifyContent: "center", gap: 5 },
-  editButton: { minHeight: 26, flexDirection: "row", alignItems: "center", gap: 4 },
+  floatingAddButton: { position: "absolute", right: 24, bottom: 88, width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#F5C2C5", shadowColor: "#000000", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.28, shadowRadius: 9, elevation: 8 },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", padding: 12 },
   modalPanel: { width: "100%", maxWidth: 560, alignSelf: "center", padding: 22, borderWidth: StyleSheet.hairlineWidth, borderRadius: 28, gap: 12 },
   currencyBackdrop: { flex: 1, justifyContent: "flex-end", padding: 12 },
