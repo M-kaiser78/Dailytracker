@@ -18,8 +18,8 @@ A simple, lightweight app to track daily habits, tasks, and progress so you can 
 ## 🛠️ Tech Stack
 
 - **Frontend:** [e.g., HTML / CSS / JavaScript / React / Flutter]
-- **Backend:** [e.g., Node.js / Python / Firebase / None (Client-side)]
-- **Database / Storage:** [e.g., LocalStorage / MongoDB / PostgreSQL]
+- **Backend:** [e.g., Node.js / Python / Firebase / None (Client-side)] SOON
+- **Database / Storage:** [e.g., LocalStorage / MongoDB / PostgreSQL] SOON
 
 ## 🚀 Getting Started
 
