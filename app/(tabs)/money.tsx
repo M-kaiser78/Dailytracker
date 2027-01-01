@@ -5,44 +5,64 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import { LoadingSkeleton } from "@/components/ledger/loading-skeleton";
 import { HDivider, LedgerCard, PageHeading, PrimaryButton, SectionLabel } from "@/components/ledger/primitives";
 import { ScreenContainer } from "@/components/screen-container";
-import { useAddMoneyTransaction, useMoneyTransactions, useUpdateMoneyTransaction } from "@/hooks/use-tracker";
+import {
+  useAddMoneyTransaction,
+  useExchangeRates,
+  useMoneyCurrency,
+  useMoneyTransactions,
+  useSetMoneyCurrency,
+  useUpdateMoneyTransaction,
+} from "@/hooks/use-tracker";
 import { useMinimumLoading } from "@/hooks/use-minimum-loading";
 import { tapHaptic } from "@/lib/haptics";
 import { usePalette } from "@/lib/palette";
 import { formatLong, isValidDateKey, todayKey } from "@/shared/date";
+import { amountInputValue, convertMinorUnits, currencyDigits, formatCurrencyMinorUnits, parseAmountMinorUnits } from "@/shared/currency";
 
 type TransactionType = "income" | "expense";
 
-const moneyFormat = new Intl.NumberFormat(undefined, { style: "currency", currency: "MYR" });
-
-function formatMoney(amountCents: number) {
-  return moneyFormat.format(amountCents / 100);
-}
-
-function parseAmountCents(value: string) {
-  const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-  if (!match) return null;
-  const cents = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
-}
+const currencyNames = typeof Intl.DisplayNames === "undefined"
+  ? null
+  : new Intl.DisplayNames(undefined, { type: "currency" });
 
 export default function MoneyScreen() {
   const p = usePalette();
   const transactions = useMoneyTransactions();
+  const currency = useMoneyCurrency();
+  const rates = useExchangeRates();
+  const setCurrency = useSetMoneyCurrency();
   const addTransaction = useAddMoneyTransaction();
   const updateTransaction = useUpdateMoneyTransaction();
   const showLoading = useMinimumLoading(transactions.isLoading, 300);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [currencyPickerOpen, setCurrencyPickerOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [type, setType] = useState<TransactionType>("expense");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
+  const [composerCurrency, setComposerCurrency] = useState("MYR");
   const [date, setDate] = useState(todayKey());
+  const [currencySearch, setCurrencySearch] = useState("");
 
   const items = transactions.data ?? [];
-  const income = items.reduce((sum, item) => sum + (item.type === "income" ? item.amountCents : 0), 0);
-  const expenses = items.reduce((sum, item) => sum + (item.type === "expense" ? item.amountCents : 0), 0);
-  const balance = income - expenses;
+  const selectedCurrency = currency.data ?? "MYR";
+  const convertedAmounts = items.map((item) =>
+    convertMinorUnits(item.amountCents, item.currency, selectedCurrency, rates.data),
+  );
+  const canConvertAll = convertedAmounts.every((value) => value !== null);
+  const income = canConvertAll
+    ? items.reduce((sum, item, index) => {
+      const converted = convertedAmounts[index];
+      return sum + (item.type === "income" && converted !== null ? converted : 0);
+    }, 0)
+    : null;
+  const expenses = canConvertAll
+    ? items.reduce((sum, item, index) => {
+      const converted = convertedAmounts[index];
+      return sum + (item.type === "expense" && converted !== null ? converted : 0);
+    }, 0)
+    : null;
+  const balance = income === null || expenses === null ? null : income - expenses;
   const isSaving = addTransaction.isPending || updateTransaction.isPending;
   const isEditing = editingId !== null;
 
@@ -51,6 +71,7 @@ export default function MoneyScreen() {
     setEditingId(null);
     setDescription("");
     setAmount("");
+    setComposerCurrency(selectedCurrency);
     setDate(todayKey());
   };
 
@@ -59,6 +80,7 @@ export default function MoneyScreen() {
     setType("expense");
     setDescription("");
     setAmount("");
+    setComposerCurrency(selectedCurrency);
     setDate(todayKey());
     setComposerOpen(true);
   };
@@ -67,20 +89,24 @@ export default function MoneyScreen() {
     setEditingId(item.id);
     setType(item.type);
     setDescription(item.description);
-    setAmount((item.amountCents / 100).toFixed(2));
+    const converted = convertMinorUnits(item.amountCents, item.currency, selectedCurrency, rates.data);
+    const editCurrency = converted === null ? item.currency : selectedCurrency;
+    setComposerCurrency(editCurrency);
+    setAmount(amountInputValue(converted ?? item.amountCents, editCurrency));
     setDate(item.date);
     setComposerOpen(true);
   };
 
   const saveTransaction = async () => {
-    const amountCents = parseAmountCents(amount);
+    const amountCents = parseAmountMinorUnits(amount, composerCurrency);
     const cleanDescription = description.trim();
     if (!cleanDescription || cleanDescription.length > 100) {
       alertMessage("Add a description", "Enter a description up to 100 characters.");
       return;
     }
     if (amountCents === null) {
-      alertMessage("Check the amount", "Enter an amount greater than zero with up to two decimal places.");
+      const digits = currencyDigits(composerCurrency);
+      alertMessage("Check the amount", `Enter a valid ${composerCurrency} amount${digits ? ` with up to ${digits} decimal places` : ""}.`);
       return;
     }
     if (!isValidDateKey(date)) {
@@ -89,7 +115,7 @@ export default function MoneyScreen() {
     }
 
     try {
-      const transaction = { description: cleanDescription, amountCents, type, date };
+      const transaction = { description: cleanDescription, amountCents, currency: composerCurrency, type, date };
       if (editingId === null) {
         await addTransaction.mutateAsync(transaction);
       } else {
@@ -101,6 +127,28 @@ export default function MoneyScreen() {
     }
   };
 
+  const chooseCurrency = async (code: string) => {
+    if (!rates.data) {
+      alertMessage("Exchange rates unavailable", "Connect to the internet to convert your transactions.");
+      return;
+    }
+    try {
+      await setCurrency.mutateAsync({ currency: code, rates: rates.data });
+      setCurrencyPickerOpen(false);
+      setCurrencySearch("");
+    } catch (error) {
+      alertMessage("Couldn’t change currency", error instanceof Error ? error.message : "Try again.");
+    }
+  };
+
+  const currencyOptions = [...new Set([selectedCurrency, ...Object.keys(rates.data?.rates ?? {})])]
+    .filter((code) => {
+      const name = currencyNames?.of(code) ?? code;
+      const query = currencySearch.trim().toLowerCase();
+      return !query || code.toLowerCase().includes(query) || name.toLowerCase().includes(query);
+    })
+    .sort();
+
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -109,26 +157,53 @@ export default function MoneyScreen() {
 
         <View style={{ height: 24 }} />
         <LedgerCard style={styles.balanceCard}>
-          <Text style={[styles.kicker, { color: p.muted }]}>CURRENT BALANCE · MYR</Text>
-          <Text style={[styles.balance, { color: balance >= 0 ? p.success : p.error, fontFamily: p.display.regular }]}>
-            {formatMoney(balance)}
+          <View style={styles.balanceHeading}>
+            <Text style={[styles.kicker, { color: p.muted }]}>CURRENT BALANCE</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Currency: ${selectedCurrency}. Change currency`}
+              onPress={() => {
+                tapHaptic();
+                setCurrencyPickerOpen(true);
+              }}
+              style={[styles.currencyButton, { backgroundColor: p.glassAccent }]}
+            >
+              <Text style={{ color: p.primary, fontSize: 12, fontWeight: "700" }}>{selectedCurrency}</Text>
+              <MaterialIcons name="expand-more" size={16} color={p.primary} />
+            </Pressable>
+          </View>
+          <Text style={[styles.balance, { color: balance === null ? p.muted : balance >= 0 ? p.success : p.error, fontFamily: p.display.regular }]}>
+            {balance === null ? (rates.isLoading ? "…" : "—") : formatCurrencyMinorUnits(balance, selectedCurrency)}
           </Text>
           <View style={styles.summaryRow}>
             <View style={styles.summaryItem}>
               <MaterialIcons name="south-west" size={17} color={p.success} />
               <View>
                 <Text style={{ color: p.muted, fontSize: 12 }}>Income</Text>
-                <Text style={{ color: p.foreground, fontSize: 14, fontWeight: "600" }}>{formatMoney(income)}</Text>
+                <Text style={{ color: p.foreground, fontSize: 14, fontWeight: "600" }}>{income === null ? "—" : formatCurrencyMinorUnits(income, selectedCurrency)}</Text>
               </View>
             </View>
             <View style={styles.summaryItem}>
               <MaterialIcons name="north-east" size={17} color={p.primary} />
               <View>
                 <Text style={{ color: p.muted, fontSize: 12 }}>Expenses</Text>
-                <Text style={{ color: p.foreground, fontSize: 14, fontWeight: "600" }}>{formatMoney(expenses)}</Text>
+                <Text style={{ color: p.foreground, fontSize: 14, fontWeight: "600" }}>{expenses === null ? "—" : formatCurrencyMinorUnits(expenses, selectedCurrency)}</Text>
               </View>
             </View>
           </View>
+          {rates.data ? (
+            <View style={{ marginTop: 12, gap: 3 }}>
+              <Text style={{ color: p.muted, fontSize: 11 }}>
+                {rates.data.stale ? "Offline · saved rates from " : "Rates updated "}
+                {rates.data.updatedAt}
+              </Text>
+              <Text style={{ color: p.muted, fontSize: 11 }}>Rates update online; transaction details stay on this device.</Text>
+            </View>
+          ) : rates.error ? (
+            <Text style={{ color: p.error, fontSize: 11, marginTop: 12 }}>
+              Exchange rates unavailable. Existing transactions remain shown in their original currencies.
+            </Text>
+          ) : null}
         </LedgerCard>
 
         <View style={{ height: 30 }} />
@@ -171,7 +246,7 @@ export default function MoneyScreen() {
                     </View>
                     <View style={styles.transactionActions}>
                       <Text style={{ color: isIncome ? p.success : p.foreground, fontSize: 15, fontWeight: "600" }}>
-                        {isIncome ? "+" : "−"}{formatMoney(item.amountCents)}
+                        {isIncome ? "+" : "−"}{formatCurrencyMinorUnits(convertedAmounts[index] ?? item.amountCents, convertedAmounts[index] === null ? item.currency : selectedCurrency)}
                       </Text>
                       <Pressable
                         accessibilityRole="button"
@@ -244,7 +319,10 @@ export default function MoneyScreen() {
               returnKeyType="next"
               style={[styles.input, { color: p.foreground, borderColor: p.border }]}
             />
-            <Text style={[styles.fieldLabel, { color: p.muted }]}>Amount (MYR)</Text>
+            <Text style={{ color: p.muted, fontSize: 12 }}>
+              All transactions will be converted using the latest available exchange rates.
+            </Text>
+            <Text style={[styles.fieldLabel, { color: p.muted }]}>Amount ({composerCurrency})</Text>
             <TextInput
               value={amount}
               onChangeText={setAmount}
@@ -275,6 +353,56 @@ export default function MoneyScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <Modal
+        visible={currencyPickerOpen}
+        transparent
+        animationType="slide"
+        statusBarTranslucent={Platform.OS === "android"}
+        onRequestClose={() => setCurrencyPickerOpen(false)}
+      >
+        <View style={[styles.currencyBackdrop, { backgroundColor: p.isDark ? "rgba(0,0,0,0.65)" : "rgba(21,24,34,0.4)" }]}>
+          <Pressable accessibilityLabel="Close currency picker" onPress={() => setCurrencyPickerOpen(false)} style={StyleSheet.absoluteFill} />
+          <View style={[styles.currencyPanel, { backgroundColor: p.surface, borderColor: p.border }]}>
+            <Text accessibilityRole="header" style={[styles.modalTitle, { color: p.foreground, fontFamily: p.display.semibold }]}>
+              Choose currency
+            </Text>
+            <TextInput
+              value={currencySearch}
+              onChangeText={setCurrencySearch}
+              placeholder="Search currencies"
+              placeholderTextColor={p.muted}
+              autoCapitalize="characters"
+              style={[styles.input, { color: p.foreground, borderColor: p.border }]}
+            />
+            {rates.isLoading && !rates.data ? (
+              <Text style={{ color: p.muted, paddingVertical: 20 }}>Loading supported currencies…</Text>
+            ) : rates.error && !rates.data ? (
+              <Text style={{ color: p.error, paddingVertical: 20 }}>Connect to the internet to load currencies and exchange rates.</Text>
+            ) : (
+              <ScrollView keyboardShouldPersistTaps="handled" style={styles.currencyList}>
+                {currencyOptions.map((code) => {
+                  const name = currencyNames?.of(code) ?? code;
+                  const selected = code === selectedCurrency;
+                  return (
+                    <Pressable
+                      key={code}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => void chooseCurrency(code)}
+                      disabled={setCurrency.isPending}
+                      style={[styles.currencyOption, { borderBottomColor: p.border }]}
+                    >
+                      <Text style={{ color: p.foreground, fontSize: 15, fontWeight: "600" }}>{code}</Text>
+                      <Text numberOfLines={1} style={{ color: p.muted, flex: 1, marginLeft: 12 }}>{name}</Text>
+                      {selected ? <MaterialIcons name="check" size={18} color={p.primary} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -290,6 +418,8 @@ function alertMessage(title: string, message: string) {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 132, width: "100%", maxWidth: 560, alignSelf: "center" },
   balanceCard: { padding: 20 },
+  balanceHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  currencyButton: { minHeight: 30, flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 8, borderRadius: 10 },
   kicker: { fontSize: 11, fontWeight: "600", letterSpacing: 1.2 },
   balance: { fontSize: 36, lineHeight: 44, letterSpacing: -0.5, marginTop: 8 },
   summaryRow: { flexDirection: "row", gap: 20, marginTop: 18 },
@@ -301,6 +431,10 @@ const styles = StyleSheet.create({
   editButton: { minHeight: 26, flexDirection: "row", alignItems: "center", gap: 4 },
   modalBackdrop: { flex: 1, justifyContent: "flex-end", padding: 12 },
   modalPanel: { width: "100%", maxWidth: 560, alignSelf: "center", padding: 22, borderWidth: StyleSheet.hairlineWidth, borderRadius: 28, gap: 12 },
+  currencyBackdrop: { flex: 1, justifyContent: "flex-end", padding: 12 },
+  currencyPanel: { width: "100%", maxWidth: 560, maxHeight: "78%", alignSelf: "center", padding: 22, borderWidth: StyleSheet.hairlineWidth, borderRadius: 28, gap: 12 },
+  currencyList: { maxHeight: 430 },
+  currencyOption: { minHeight: 48, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth },
   modalTitle: { fontSize: 22, lineHeight: 28, marginBottom: 2 },
   typePicker: { flexDirection: "row", gap: 10, marginBottom: 4 },
   typeButton: { flex: 1, minHeight: 44, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },

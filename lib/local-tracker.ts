@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { addDays, isValidDateKey, parseDateKey, rangeKeys, todayKey } from "../shared/date";
+import { convertMinorUnits, type ExchangeRates } from "../shared/currency";
 import {
   DEFAULT_HABITS,
   WATER_GOAL,
@@ -31,6 +32,7 @@ export type MoneyTransaction = {
   id: number;
   description: string;
   amountCents: number;
+  currency: string;
   type: "income" | "expense";
   date: string;
 };
@@ -43,6 +45,7 @@ type LocalState = {
   checks: Record<string, number[]>;
   logs: Record<string, LocalLog>;
   transactions: MoneyTransaction[];
+  moneyCurrency: string;
   preferences: { enabled: boolean; time: string; weekdays: number[] };
 };
 
@@ -63,6 +66,7 @@ const createInitialState = (): LocalState => ({
   checks: {},
   logs: {},
   transactions: [],
+  moneyCurrency: "MYR",
   preferences: { enabled: false, time: "20:00", weekdays: allWeekdays },
 });
 
@@ -88,7 +92,10 @@ async function loadState(): Promise<LocalState> {
       if (parsed.transactions !== undefined && !Array.isArray(parsed.transactions)) {
         throw new Error("The saved Daytrack data is not in a supported format.");
       }
-      const transactions = parsed.transactions ?? [];
+      const transactions = (parsed.transactions ?? []).map((transaction) => ({
+        ...transaction,
+        currency: transaction.currency ?? "MYR",
+      }));
       const storedNextId = parsed.nextMoneyTransactionId;
       const nextMoneyTransactionId =
         typeof storedNextId === "number" && Number.isSafeInteger(storedNextId) && storedNextId > 0
@@ -97,6 +104,7 @@ async function loadState(): Promise<LocalState> {
       const state: LocalState = {
         ...parsed as LocalState,
         transactions,
+        moneyCurrency: parsed.moneyCurrency ?? "MYR",
         nextMoneyTransactionId,
       };
       cachedState = state;
@@ -200,6 +208,29 @@ export async function getMoneyTransactions(): Promise<MoneyTransaction[]> {
   return [...state.transactions].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 }
 
+export async function getMoneyCurrency(): Promise<string> {
+  return (await loadState()).moneyCurrency;
+}
+
+export function setMoneyCurrency(currency: string, rates: ExchangeRates) {
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Choose a valid currency.");
+  if (!rates.rates[currency]) throw new Error("Exchange rates are not available for this currency.");
+  return updateState((state) => ({
+    state: {
+      ...state,
+      moneyCurrency: currency,
+      transactions: state.transactions.map((transaction) => {
+        const amountCents = convertMinorUnits(transaction.amountCents, transaction.currency, currency, rates);
+        if (amountCents === null) {
+          throw new Error(`Exchange rates are unavailable for ${transaction.currency}. No transactions were changed.`);
+        }
+        return { ...transaction, amountCents, currency };
+      }),
+    },
+    result: currency,
+  }));
+}
+
 function validateMoneyInput(input: Omit<MoneyTransaction, "id">): Omit<MoneyTransaction, "id"> {
   const description = input.description.trim();
   if (!description || description.length > 100) {
@@ -208,6 +239,7 @@ function validateMoneyInput(input: Omit<MoneyTransaction, "id">): Omit<MoneyTran
   if (!Number.isSafeInteger(input.amountCents) || input.amountCents <= 0) {
     throw new Error("Enter an amount greater than zero.");
   }
+  if (!/^[A-Z]{3}$/.test(input.currency)) throw new Error("Choose a valid currency.");
   if (input.type !== "income" && input.type !== "expense") {
     throw new Error("Choose income or expense.");
   }

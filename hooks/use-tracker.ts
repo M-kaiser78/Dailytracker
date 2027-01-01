@@ -1,14 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { getExchangeRates } from "@/lib/exchange-rates";
+import type { ExchangeRates } from "@/shared/currency";
 import {
   addHabit,
   addMoneyTransaction,
   getMoneyTransactions,
+  getMoneyCurrency,
   getPreferences,
   getTrackerDay,
   getTrackerRange,
   getTrackerStats,
   setDayLog,
+  setMoneyCurrency,
   setPreferences,
   toggleHabit,
   updateHabit,
@@ -39,6 +43,25 @@ export function useTrackerPreferences() {
 
 export function useMoneyTransactions() {
   return useQuery({ queryKey: ["tracker", "money"], queryFn: getMoneyTransactions });
+}
+
+export function useMoneyCurrency() {
+  return useQuery({ queryKey: ["tracker", "money-currency"], queryFn: getMoneyCurrency });
+}
+
+export function useExchangeRates() {
+  return useQuery({ queryKey: ["tracker", "exchange-rates"], queryFn: getExchangeRates, staleTime: 60 * 60 * 1000 });
+}
+
+export function useSetMoneyCurrency() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ currency, rates }: { currency: string; rates: ExchangeRates }) => setMoneyCurrency(currency, rates),
+    onSuccess: async (currency) => {
+      queryClient.setQueryData(["tracker", "money-currency"], currency);
+      await queryClient.invalidateQueries({ queryKey: ["tracker", "money"] });
+    },
+  });
 }
 
 export function useAddMoneyTransaction() {

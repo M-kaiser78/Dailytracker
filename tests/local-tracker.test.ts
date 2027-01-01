@@ -62,12 +62,14 @@ describe("local tracker storage", () => {
     await tracker.addMoneyTransaction({
       description: "Groceries",
       amountCents: 4599,
+      currency: "MYR",
       type: "expense",
       date: "2026-12-30",
     });
     await tracker.addMoneyTransaction({
       description: "Pay",
       amountCents: 250000,
+      currency: "MYR",
       type: "income",
       date: "2026-12-31",
     });
@@ -75,8 +77,8 @@ describe("local tracker storage", () => {
     vi.resetModules();
     const reloaded = await import("../lib/local-tracker");
     expect(await reloaded.getMoneyTransactions()).toEqual([
-      { id: 2, description: "Pay", amountCents: 250000, type: "income", date: "2026-12-31" },
-      { id: 1, description: "Groceries", amountCents: 4599, type: "expense", date: "2026-12-30" },
+      { id: 2, description: "Pay", amountCents: 250000, currency: "MYR", type: "income", date: "2026-12-31" },
+      { id: 1, description: "Groceries", amountCents: 4599, currency: "MYR", type: "expense", date: "2026-12-30" },
     ]);
   });
 
@@ -85,6 +87,7 @@ describe("local tracker storage", () => {
     const original = await tracker.addMoneyTransaction({
       description: "Groceries",
       amountCents: 4599,
+      currency: "MYR",
       type: "expense",
       date: "2026-12-30",
     });
@@ -92,17 +95,94 @@ describe("local tracker storage", () => {
     await expect(tracker.updateMoneyTransaction(original.id, {
       description: "Refunded groceries",
       amountCents: 4599,
+      currency: "MYR",
       type: "income",
       date: "2026-11-15",
     })).resolves.toEqual({
       id: original.id,
       description: "Refunded groceries",
+      currency: "MYR",
       amountCents: 4599,
       type: "income",
       date: "2026-11-15",
     });
     expect(await tracker.getMoneyTransactions()).toMatchObject([
       { id: original.id, description: "Refunded groceries", date: "2026-11-15", type: "income" },
+    ]);
+  });
+
+  it("defaults older transactions to MYR and persists the selected currency", async () => {
+    const tracker = await import("../lib/local-tracker");
+    await tracker.addMoneyTransaction({
+      description: "Coffee",
+      amountCents: 525,
+      currency: "MYR",
+      type: "expense",
+      date: "2026-12-31",
+    });
+    await tracker.addMoneyTransaction({
+      description: "Lunch",
+      amountCents: 1000,
+      currency: "MYR",
+      type: "expense",
+      date: "2026-12-31",
+    });
+    const stored = JSON.parse(storage.get("daytrack-local-data-v1")!) as Record<string, unknown>;
+    const transactions = stored.transactions as Array<Record<string, unknown>>;
+    transactions.forEach((transaction) => delete transaction.currency);
+    delete stored.moneyCurrency;
+    storage.set("daytrack-local-data-v1", JSON.stringify(stored));
+
+    vi.resetModules();
+    const reloaded = await import("../lib/local-tracker");
+    expect(await reloaded.getMoneyTransactions()).toMatchObject([
+      { description: "Lunch", currency: "MYR" },
+      { description: "Coffee", currency: "MYR" },
+    ]);
+    expect(await reloaded.getMoneyCurrency()).toBe("MYR");
+    await reloaded.setMoneyCurrency("JPY", {
+      baseCode: "USD",
+      updatedAt: "2026-12-31",
+      rates: { USD: 1, MYR: 4, JPY: 150 },
+      stale: false,
+    });
+
+    vi.resetModules();
+    const afterReload = await import("../lib/local-tracker");
+    expect(await afterReload.getMoneyCurrency()).toBe("JPY");
+    expect(await afterReload.getMoneyTransactions()).toEqual([
+      { id: 2, description: "Lunch", amountCents: 375, currency: "JPY", type: "expense", date: "2026-12-31" },
+      { id: 1, description: "Coffee", amountCents: 197, currency: "JPY", type: "expense", date: "2026-12-31" },
+    ]);
+  });
+
+  it("does not partially convert transactions if a required rate is missing", async () => {
+    const tracker = await import("../lib/local-tracker");
+    await tracker.addMoneyTransaction({
+      description: "Coffee",
+      amountCents: 525,
+      currency: "MYR",
+      type: "expense",
+      date: "2026-12-31",
+    });
+    await tracker.addMoneyTransaction({
+      description: "Other",
+      amountCents: 200,
+      currency: "XYZ",
+      type: "expense",
+      date: "2026-12-31",
+    });
+
+    await expect(tracker.setMoneyCurrency("JPY", {
+      baseCode: "USD",
+      updatedAt: "2026-12-31",
+      rates: { USD: 1, MYR: 4, JPY: 150 },
+      stale: false,
+    })).rejects.toThrow("No transactions were changed");
+    expect(await tracker.getMoneyCurrency()).toBe("MYR");
+    expect(await tracker.getMoneyTransactions()).toMatchObject([
+      { description: "Other", currency: "XYZ", amountCents: 200 },
+      { description: "Coffee", currency: "MYR", amountCents: 525 },
     ]);
   });
 
@@ -120,6 +200,7 @@ describe("local tracker storage", () => {
     await expect(reloaded.addMoneyTransaction({
       description: "Coffee",
       amountCents: 525,
+      currency: "MYR",
       type: "expense",
       date: "2026-12-31",
     })).resolves.toMatchObject({ id: 1 });
@@ -132,12 +213,14 @@ describe("local tracker storage", () => {
     expect(() => tracker.addMoneyTransaction({
       description: "Coffee",
       amountCents: 0,
+      currency: "MYR",
       type: "expense",
       date: "2026-12-31",
     })).toThrow("amount greater than zero");
     expect(() => tracker.addMoneyTransaction({
       description: "Coffee",
       amountCents: 525,
+      currency: "MYR",
       type: "expense",
       date: "2026-02-30",
     })).toThrow("valid transaction date");
