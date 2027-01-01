@@ -5,6 +5,35 @@ export type ExchangeRates = {
   stale: boolean;
 };
 
+export const SUPPORTED_CURRENCY_CODES = [
+  "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD", "AWG", "AZN",
+  "BAM", "BBD", "BDT", "BGN", "BHD", "BIF", "BMD", "BND", "BOB", "BRL", "BSD", "BTN", "BWP", "BYN", "BZD",
+  "CAD", "CDF", "CHF", "CLP", "CNY", "COP", "CRC", "CUP", "CVE", "CZK",
+  "DJF", "DKK", "DOP", "DZD",
+  "EGP", "ERN", "ETB", "EUR",
+  "FJD", "FKP",
+  "GBP", "GEL", "GHS", "GIP", "GMD", "GNF", "GTQ", "GYD",
+  "HKD", "HNL", "HTG", "HUF",
+  "IDR", "ILS", "INR", "IQD", "IRR", "ISK",
+  "JMD", "JOD", "JPY",
+  "KES", "KGS", "KHR", "KMF", "KPW", "KRW", "KWD", "KYD", "KZT",
+  "LAK", "LBP", "LKR", "LRD", "LSL", "LYD",
+  "MAD", "MDL", "MGA", "MKD", "MMK", "MNT", "MOP", "MRU", "MUR", "MVR", "MWK", "MXN", "MYR", "MZN",
+  "NAD", "NGN", "NIO", "NOK", "NPR", "NZD",
+  "OMR",
+  "PAB", "PEN", "PGK", "PHP", "PKR", "PLN", "PYG",
+  "QAR",
+  "RON", "RSD", "RUB", "RWF",
+  "SAR", "SBD", "SCR", "SDG", "SEK", "SGD", "SHP", "SLE", "SOS", "SRD", "SSP", "STN", "SYP", "SZL",
+  "THB", "TJS", "TMT", "TND", "TOP", "TRY", "TTD", "TWD", "TZS",
+  "UAH", "UGX", "USD", "UYU", "UZS",
+  "VES", "VND", "VUV",
+  "WST",
+  "XAF", "XCD", "XOF", "XPF",
+  "YER",
+  "ZAR", "ZMW", "ZWL",
+] as const;
+
 export function currencyDigits(currency: string): number {
   return new Intl.NumberFormat(undefined, { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 }
@@ -55,6 +84,35 @@ export function validateExchangeRates(value: unknown): ExchangeRates | null {
   }
   if (rates.USD !== 1 || Object.keys(rates).length === 0) return null;
   return { baseCode: "USD", updatedAt: payload.time_last_update_utc, rates, stale: false };
+}
+
+export function validateFrankfurterRates(value: unknown): ExchangeRates | null {
+  if (typeof value !== "object" || value === null) return null;
+  const payload = value as Record<string, unknown>;
+  if (payload.base !== "USD" || typeof payload.date !== "string" || typeof payload.rates !== "object" || payload.rates === null) {
+    return null;
+  }
+  const rates: Record<string, number> = { USD: 1 };
+  for (const [currency, rate] of Object.entries(payload.rates)) {
+    if (/^[A-Z]{3}$/.test(currency) && typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
+      rates[currency] = rate;
+    }
+  }
+  return { baseCode: "USD", updatedAt: payload.date, rates, stale: false };
+}
+
+export function validateCurrencyApiRates(value: unknown): ExchangeRates | null {
+  if (typeof value !== "object" || value === null) return null;
+  const payload = value as Record<string, unknown>;
+  if (typeof payload.date !== "string" || typeof payload.usd !== "object" || payload.usd === null) return null;
+  const rates: Record<string, number> = { USD: 1 };
+  for (const [currency, rate] of Object.entries(payload.usd)) {
+    const code = currency.toUpperCase();
+    if (/^[A-Z]{3}$/.test(code) && typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
+      rates[code] = rate;
+    }
+  }
+  return { baseCode: "USD", updatedAt: payload.date, rates, stale: false };
 }
 
 export function validateCachedExchangeRates(value: unknown): ExchangeRates | null {

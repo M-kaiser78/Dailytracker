@@ -186,6 +186,12 @@ describe("local tracker storage", () => {
     ]);
   });
 
+  it("allows an empty ledger to change display currency without exchange rates", async () => {
+    const tracker = await import("../lib/local-tracker");
+    await expect(tracker.setMoneyCurrency("JPY")).resolves.toBe("JPY");
+    expect(await tracker.getMoneyCurrency()).toBe("JPY");
+  });
+
   it("migrates existing local tracker data without losing it", async () => {
     const tracker = await import("../lib/local-tracker");
     await tracker.getTrackerDay("2026-12-30");

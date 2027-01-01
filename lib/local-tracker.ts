@@ -212,9 +212,8 @@ export async function getMoneyCurrency(): Promise<string> {
   return (await loadState()).moneyCurrency;
 }
 
-export function setMoneyCurrency(currency: string, rates: ExchangeRates) {
+export function setMoneyCurrency(currency: string, rates?: ExchangeRates) {
   if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Choose a valid currency.");
-  if (!rates.rates[currency]) throw new Error("Exchange rates are not available for this currency.");
   return updateState((state) => ({
     state: {
       ...state,

@@ -56,7 +56,7 @@ export function useExchangeRates() {
 export function useSetMoneyCurrency() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ currency, rates }: { currency: string; rates: ExchangeRates }) => setMoneyCurrency(currency, rates),
+    mutationFn: ({ currency, rates }: { currency: string; rates?: ExchangeRates }) => setMoneyCurrency(currency, rates),
     onSuccess: async (currency) => {
       queryClient.setQueryData(["tracker", "money-currency"], currency);
       await queryClient.invalidateQueries({ queryKey: ["tracker", "money"] });
